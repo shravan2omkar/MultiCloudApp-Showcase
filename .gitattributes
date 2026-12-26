@@ -1,0 +1,4 @@
+# Git LFS is used only for genuinely large binary artefacts.
+# Source code, documentation and configuration are stored as normal Git objects.
+*.exe filter=lfs diff=lfs merge=lfs -text
+*.zip filter=lfs diff=lfs merge=lfs -text

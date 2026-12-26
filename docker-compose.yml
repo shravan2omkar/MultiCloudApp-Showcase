@@ -1,0 +1,50 @@
+# Local development stack only. Do not reuse these development secrets in production.
+# Start with:  docker compose up --build
+# The app is served single-origin at http://localhost:10000 (API + SPA).
+# Development sign-in (DEV_AUTH_ENABLED=true) is available only because
+# APP_ENV=development; it is refused in production.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: multicloud
+      POSTGRES_PASSWORD: multicloud-dev-password
+      POSTGRES_DB: multicloud
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U multicloud -d multicloud"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "10000:10000"
+    environment:
+      APP_ENV: development
+      PORT: "10000"
+      FLASK_SECRET_KEY: "local-docker-development-secret-change-me"
+      # Base64 of 32 zero bytes: local development only.
+      CREDENTIAL_MASTER_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      DATABASE_URL: "postgresql+psycopg://multicloud:multicloud-dev-password@db:5432/multicloud"
+      BACKEND_URL: "http://localhost:10000"
+      FRONTEND_URL: "http://localhost:10000"
+      CORS_ORIGINS: "http://localhost:10000"
+      COOKIE_SECURE: "false"
+      DEV_AUTH_ENABLED: "true"
+      DEMO_MODE_ENABLED: "true"
+      RUN_MIGRATIONS: "true"
+      LOG_LEVEL: INFO
+
+volumes:
+  postgres-data:

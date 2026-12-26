@@ -1,0 +1,16 @@
+# Gitleaks configuration.
+# Extends the default rule set. The allowlist contains only public
+# placeholder/fixture values used in automated tests and local development.
+# No production paths or legacy artifact directories are allowlisted.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public test fixtures and local-development placeholders"
+regexes = [
+  '''AKIAIOSFODNN7EXAMPLE''',
+  '''wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY''',
+  '''-----BEGIN PRIVATE KEY-----\\nFAKE\\n-----END PRIVATE KEY-----''',
+  '''i-0123456789abcdef0''',
+]
