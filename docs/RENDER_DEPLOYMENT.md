@@ -37,12 +37,12 @@ Notes:
 2. In Render: **New → Blueprint**, select the repository and the `main` branch. Render reads `render.yaml`.
 3. The blueprint defines a single service:
 
-   - **Name**: `multicloud-control-center` (type `web`, runtime `docker`, plan `free`, region `oregon`, branch `main`)
+   - **Name**: `multicloud-control-center` (type `web`, runtime `docker`, plan `free`, region `singapore`, branch `main`)
    - **Dockerfile**: `./Dockerfile` (builds frontend with Node, copies `dist` into `/app/static`, runs Gunicorn)
    - **Health check**: `/api/health` (readiness-compatible; `/health` is liveness and `/ready` is readiness)
    - **Auto deploy**: enabled
 
-4. Render prompts for every environment variable marked `sync: false`. Fill in the values below. **Never commit secrets.**
+4. Render prompts for the required secrets marked `sync: false` (`FLASK_SECRET_KEY`, `CREDENTIAL_MASTER_KEY`, `DATABASE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`). Fill in the values below. Optional variables are set to empty values in the blueprint and can be added later in the Render dashboard. **Never commit secrets.**
 
 | Variable | Required | Value / how to generate |
 | --- | --- | --- |
@@ -50,13 +50,13 @@ Notes:
 | `FLASK_SECRET_KEY` | yes | `openssl rand -hex 32` (or another 64+ char random string) |
 | `CREDENTIAL_MASTER_KEY` | yes | `openssl rand -base64 32` — must decode to exactly 32 bytes |
 | `DATABASE_URL` | yes | Supabase pooler URI from step 2 (with `?sslmode=require`) |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | for Google sign-in | From Google Cloud OAuth client (see step 4) |
-| `GOOGLE_REDIRECT_URI` | recommended | `https://<your-service>.onrender.com/api/auth/google/callback` |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | for GitHub sign-in | From a GitHub OAuth App |
-| `GITHUB_REDIRECT_URI` | recommended | `https://<your-service>.onrender.com/api/auth/github/callback` |
-| `BACKEND_URL` | recommended | `https://<your-service>.onrender.com` |
-| `FRONTEND_URL` | recommended | `https://<your-service>.onrender.com` |
-| `CORS_ORIGINS` | optional | Same origin URL (defaults to `FRONTEND_URL`) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | optional | From Google Cloud OAuth client (see step 4); add in Render dashboard if desired |
+| `GOOGLE_REDIRECT_URI` | optional | Defaults to `https://<your-service>.onrender.com/api/auth/google/callback` |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | yes for production sign-in | From a GitHub OAuth App |
+| `GITHUB_REDIRECT_URI` | optional | Defaults to `https://<your-service>.onrender.com/api/auth/github/callback` |
+| `BACKEND_URL` | optional | Defaults to Render's `RENDER_EXTERNAL_URL` |
+| `FRONTEND_URL` | optional | Defaults to `BACKEND_URL` |
+| `CORS_ORIGINS` | optional | Defaults to `FRONTEND_URL` |
 | `AWS_ALLOWED_REGIONS` | set by blueprint | Comma-separated allowlist, default `ap-south-1,us-east-1,us-west-2,eu-central-1` |
 | `AWS_VERIFIED_ACCOUNT_IDS` | optional | Comma-separated AWS account IDs you have verified for Free plan eligibility |
 | `GCP_VERIFIED_PROJECT_IDS` | optional | Comma-separated GCP project IDs you have verified manually |
@@ -71,7 +71,7 @@ Notes:
 | `SENTRY_TRACES_SAMPLE_RATE` | optional | `0.0`–`1.0`, default `0.0`. |
 | `LOG_DRAIN_URL` / `LOG_DRAIN_TOKEN` | optional | Enables async redacted NDJSON log drain when both are set. |
 
-`BACKEND_URL`/`FRONTEND_URL` fall back to Render's `RENDER_EXTERNAL_URL` if left blank, but setting them explicitly avoids surprises in OAuth redirects.
+`BACKEND_URL`/`FRONTEND_URL` fall back to Render's `RENDER_EXTERNAL_URL` when left blank, and OAuth redirect URIs fall back to `BACKEND_URL` plus the provider callback path. Set them explicitly only if you use a custom domain or separate frontend origin.
 
 5. Click **Apply / Deploy**. The first build installs Node dependencies, builds the Vite bundle, installs Python requirements into the image, then starts the container. `start.sh` runs `alembic upgrade head`, then Gunicorn on Render's `$PORT` (default 10000) with 1 worker and 8 threads.
 

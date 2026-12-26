@@ -2,11 +2,11 @@
 
 ## 2.0.0 — Unreleased (prepared, not yet deployed)
 
-> This release is prepared on the independent orphan branches `main` and
-> `feature/public-showcase`, which contain identical application code. It has
-> **not** been pushed or deployed to Render. Deployment-specific notes (live
-> URL, deploy timestamp, screenshots) will be added only after a real, verified
-> deployment.
+> This release is published on the independent orphan branches `main` and
+> `feature/public-showcase` in the public showcase repository, which contain
+> identical application code. It has **not** been deployed to Render yet.
+> Deployment-specific notes (live URL, deploy timestamp, screenshots) will be
+> added only after a real, verified deployment.
 
 ### Highlights
 

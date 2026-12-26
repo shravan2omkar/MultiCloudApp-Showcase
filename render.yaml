@@ -6,15 +6,17 @@
 # external (for example a Supabase project or any Render PostgreSQL instance you
 # create yourself) and must be supplied via DATABASE_URL.
 #
-# All secrets use `sync: false`: Render prompts for them in the dashboard and
-# they are never stored in this repository.
+# Required secrets use `sync: false`: Render prompts for them in the dashboard
+# and they are never stored in this repository. Optional settings are set to
+# empty values so they do not block Blueprint creation; add them in the Render
+# dashboard later if needed.
 
 services:
   - type: web
     name: multicloud-control-center
     runtime: docker
     plan: free
-    region: oregon
+    region: singapore
     branch: main
     dockerfilePath: ./Dockerfile
     dockerContext: .
@@ -23,40 +25,44 @@ services:
     envVars:
       - key: APP_ENV
         value: production
+      # Required secrets (prompted during Blueprint creation)
       - key: FLASK_SECRET_KEY
         sync: false
       - key: CREDENTIAL_MASTER_KEY
         sync: false
       - key: DATABASE_URL
         sync: false
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: GOOGLE_REDIRECT_URI
-        sync: false
+      # GitHub OAuth (required for production sign-in; create a GitHub OAuth App)
       - key: GITHUB_CLIENT_ID
         sync: false
       - key: GITHUB_CLIENT_SECRET
         sync: false
       - key: GITHUB_REDIRECT_URI
-        sync: false
+        value: ""
+      # Google OAuth (optional; add in Render dashboard later if desired)
+      - key: GOOGLE_CLIENT_ID
+        value: ""
+      - key: GOOGLE_CLIENT_SECRET
+        value: ""
+      - key: GOOGLE_REDIRECT_URI
+        value: ""
+      # Public URLs (empty = Render's RENDER_EXTERNAL_URL fallback)
       - key: FRONTEND_URL
-        sync: false
+        value: ""
       - key: BACKEND_URL
-        sync: false
+        value: ""
       - key: CORS_ORIGINS
-        sync: false
+        value: ""
       - key: DEMO_MODE_ENABLED
         value: "true"
       - key: AWS_ALLOWED_REGIONS
         value: "ap-south-1,us-east-1,us-west-2,eu-central-1"
       - key: AWS_VERIFIED_ACCOUNT_IDS
-        sync: false
+        value: ""
       - key: GCP_VERIFIED_PROJECT_IDS
-        sync: false
+        value: ""
       - key: ADMIN_EMAILS
-        sync: false
+        value: ""
       - key: RUN_MIGRATIONS
         value: "true"
       - key: AUTO_CREATE_SCHEMA
@@ -67,15 +73,14 @@ services:
         value: "true"
       - key: LOG_LEVEL
         value: INFO
-      # Optional observability integrations. Leave unset to keep them disabled;
-      # the app runs normally without them. Never put real values here.
+      # Optional observability integrations (empty = disabled)
       - key: APP_RELEASE
-        sync: false
+        value: ""
       - key: SENTRY_DSN
-        sync: false
+        value: ""
       - key: SENTRY_TRACES_SAMPLE_RATE
-        sync: false
+        value: ""
       - key: LOG_DRAIN_URL
-        sync: false
+        value: ""
       - key: LOG_DRAIN_TOKEN
-        sync: false
+        value: ""

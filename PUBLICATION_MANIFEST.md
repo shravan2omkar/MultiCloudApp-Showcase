@@ -3,7 +3,7 @@
 **Prepared:** 2026-12-26
 **Clean branches:** `main` and `feature/public-showcase` (independent orphan commit; identical application tree)
 **Commit:** HEAD of both clean branches (SHA reported in the final delivery report)
-**Status:** Prepared for review. **Not pushed, not deployed.** Push requires explicit user approval.
+**Status:** Published to the public showcase repository `https://github.com/shravan2omkar/MultiCloudApp-Showcase`. **Not deployed to Render yet.**
 
 ## 1. Release contents
 
@@ -73,12 +73,12 @@ feature branch remains `feature/multicloud-platform`; the safety snapshot remain
 
 ## 5. Render readiness
 
-- `render.yaml` defines **one free Render web service** (`multicloud-control-center`), runtime `docker`, plan `free`, region `oregon`, branch `main`, root `Dockerfile`, health check `/api/health`, `autoDeploy: true`.
-- All secrets use `sync: false`; no secret values are stored in the repository.
+- `render.yaml` defines **one free Render web service** (`multicloud-control-center`), runtime `docker`, plan `free`, region `singapore`, branch `main`, root `Dockerfile`, health check `/api/health`, `autoDeploy: true`.
+- Required secrets use `sync: false`; optional settings are empty values and can be added later in the Render dashboard. No secret values are stored in the repository.
 - No databases, VMs, clusters, Terraform resources or paid services are created by the blueprint.
 - Supabase PostgreSQL setup, OAuth callback URLs and the production environment-variable checklist are documented in `docs/RENDER_DEPLOYMENT.md` and `docs/DEPLOYMENT_GUIDE.md`.
-- **Branch/config change required:** push the clean `main` branch to GitHub and select `main` when creating the Render Blueprint. The clean `feature/public-showcase` branch has identical code for review.
-- **Important:** the existing remote `main` has unrelated legacy history. A normal `git push origin main` will be rejected; replacing remote `main` would require a force-push, which is destructive to remote history and requires explicit user approval. Do not force-push without that approval.
+- **Published:** `main` and `feature/public-showcase` are on the public showcase repository; select `main` when creating the Render Blueprint.
+- **Important:** the existing `origin` repository (`MultiCloudApp`) has unrelated legacy history and was not modified. Do not push clean `main` there without an explicit decision and force-push approval.
 
 ## 6. Approval gate
 

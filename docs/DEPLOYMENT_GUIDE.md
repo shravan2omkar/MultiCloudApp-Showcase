@@ -7,8 +7,9 @@ migrations, verification, release and rollback.
 
 > Status note: the repository contains the deployment configuration and it has
 > been verified locally (tests, production build, production-configuration
-> browser checks). It has **not** been pushed or deployed yet. Deployment
-> requires explicit authorization and operator credentials.
+> browser checks) and published to the public showcase repository. It has
+> **not** been deployed to Render yet. Deployment requires explicit
+> authorization and operator credentials.
 
 ## 1. Architecture being deployed
 
