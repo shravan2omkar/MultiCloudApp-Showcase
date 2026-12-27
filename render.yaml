@@ -84,3 +84,10 @@ services:
         value: ""
       - key: LOG_DRAIN_TOKEN
         value: ""
+         # GitHub OAuth authentication
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_REDIRECT_URI
+        value: ""
