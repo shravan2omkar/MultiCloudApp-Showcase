@@ -1,9 +1,11 @@
 import { Link, Route, Routes } from "react-router-dom";
 
 import { AppLayout, ProtectedRoute } from "./components/Layout";
+import AiRoadmapPage from "./pages/AiRoadmapPage";
 import AuditPage from "./pages/Audit";
 import CreateInstancePage from "./pages/CreateInstance";
 import DashboardPage from "./pages/Dashboard";
+import DemoPage from "./pages/Demo";
 import ExecutivePage from "./pages/Executive";
 import HelpPage from "./pages/Help";
 import InstanceDetailPage from "./pages/InstanceDetail";
@@ -33,8 +35,11 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route element={<ProtectedRoute />}>
-        <Route path="/app" element={<AppLayout />}>
+      <Route path="/app" element={<AppLayout />}>
+        {/* Public self-service demonstration and roadmap: no cloud credentials required. */}
+        <Route path="demo" element={<DemoPage />} />
+        <Route path="ai-roadmap" element={<AiRoadmapPage />} />
+        <Route element={<ProtectedRoute />}>
           <Route index element={<DashboardPage />} />
           <Route path="executive" element={<ExecutivePage />} />
           <Route path="providers" element={<ProvidersPage />} />

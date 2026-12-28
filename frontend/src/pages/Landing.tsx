@@ -52,7 +52,13 @@ export default function LandingPage() {
             <span className="brand-sub">Control Center</span>
           </div>
         </Link>
-        <nav className="landing-nav-actions" aria-label="Account">
+        <nav className="landing-nav-actions" aria-label="Public demonstration and account">
+          <Link to="/app/demo" className="btn btn-ghost">
+            Demo &amp; Architecture
+          </Link>
+          <Link to="/app/ai-roadmap" className="btn btn-ghost">
+            AI Intelligence Roadmap
+          </Link>
           {!loading && authenticated ? (
             <Link to="/app" className="btn btn-primary">
               Open dashboard

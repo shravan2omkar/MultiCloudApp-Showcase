@@ -14,6 +14,8 @@ const NAV_ITEMS = [
   { to: "/app/audit", label: "Audit logs" },
   { to: "/app/help", label: "Help & docs" },
   { to: "/app/settings", label: "Settings" },
+  { to: "/app/demo", label: "Demo & Architecture" },
+  { to: "/app/ai-roadmap", label: "AI Intelligence Roadmap" },
 ];
 
 export function ProtectedRoute() {

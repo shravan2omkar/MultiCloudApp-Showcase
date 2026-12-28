@@ -148,6 +148,11 @@ export default function LoginPage() {
           <Link to="/">← Back to overview</Link>
           <span>Your credentials are encrypted at rest and never shown again.</span>
         </p>
+        <p className="small muted demo-public-links">
+          Explore without signing in:{" "}
+          <Link to="/app/demo">Demo &amp; Architecture</Link> ·{" "}
+          <Link to="/app/ai-roadmap">AI Intelligence Roadmap</Link>
+        </p>
       </div>
     </div>
   );
