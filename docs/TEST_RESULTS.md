@@ -15,7 +15,7 @@
 | Frontend production build | `npm run build` (`frontend/`) | **built** (Vite, 69 modules transformed; `dist/index.html`, CSS, JS) |
 | Browser E2E | `npx playwright test --reporter=line` (`frontend/`, `E2E_PYTHON` pointing at existing backend venv) | **6 tests passed** (Chromium; dev server on 5055 and production-configuration server on 5056) |
 | Knowledge snapshot regeneration | `python scripts/build_agent_knowledge.py` (`backend/`) | wrote `knowledge_snapshot.json` (313,759 bytes): 27 docs, 64 routes, 19 tables, 65 config entries, 33 capabilities, 24 FAQ entries |
-| Secret scan (gitleaks) | `gitleaks detect ...` | **Not run** - `gitleaks` is not installed on this workstation |
+| Secret scan (gitleaks) | `gitleaks dir . --config .gitleaks.toml --no-banner --redact` | **Passed after allowlisting public test fixture** `correct-horse-battery-staple-42` (initial run flagged it as `generic-api-key` in `test_monitoring.py` and `test_public_auth.py`, which caused the first GitHub CI run to fail; gitleaks v8.30.1) |
 | Targeted secret scan (custom regex) | Python scan of working tree for key/private-key/token patterns and `.env` files | **No real secrets found**; matches were documented placeholders, test fixture `AKIAIOSFODNN7EXAMPLE`, and snapshot copies of docs |
 | Alembic migration chain (temporary SQLite) | `alembic upgrade head` with `DATABASE_URL=sqlite+pysqlite:///...` | **Applied cleanly**: `0001 -> 0002 -> 0003`, 20 tables including agent/telemetry/product tables, `alembic_version=0003_public_product_platform` |
 | Docker build | `docker build` | **Not run** - Docker is not installed on this workstation |

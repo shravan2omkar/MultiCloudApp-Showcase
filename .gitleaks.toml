@@ -13,4 +13,5 @@ regexes = [
   '''wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY''',
   '''-----BEGIN PRIVATE KEY-----\\nFAKE\\n-----END PRIVATE KEY-----''',
   '''i-0123456789abcdef0''',
+  '''correct-horse-battery-staple-42''',
 ]
