@@ -8,7 +8,7 @@ import { formatDate } from "../format";
 import type { User } from "../types";
 
 export default function ProfilePage() {
-  const { user, setUser, demoModeEnabled } = useAuth();
+  const { user, setUser, demoModeEnabled, readOnly } = useAuth();
   const [name, setName] = useState(user?.name ?? "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
@@ -43,6 +43,12 @@ export default function ProfilePage() {
       />
 
       {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
+      {readOnly ? (
+        <Alert tone="info" title="Read-only showcase">
+          Account details are fixed for the shared showcase workspace. Sign in with your own OAuth account to manage
+          profile settings.
+        </Alert>
+      ) : null}
 
       <div className="grid grid-2">
         <Card title="Profile" subtitle="Your display name is shown in the app and audit logs alongside your account.">
@@ -65,10 +71,11 @@ export default function ProfilePage() {
                 onChange={(event) => setName(event.target.value)}
                 required
                 autoComplete="name"
+                disabled={readOnly}
               />
             </label>
             <div>
-              <button type="submit" className="btn btn-primary" disabled={busy || name.trim().length === 0}>
+              <button type="submit" className="btn btn-primary" disabled={readOnly || busy || name.trim().length === 0}>
                 {busy ? "Saving…" : "Save profile"}
               </button>
             </div>

@@ -64,6 +64,31 @@ class Settings:
     admin_emails: list[str] = field(default_factory=list)
     dev_auth_enabled: bool = False
     demo_mode_enabled: bool = True
+    # Public read-only demo workspace. Enabled by default so visitors can
+    # explore without any OAuth credentials or owner configuration.
+    showcase_mode_enabled: bool = True
+    # Self-service email/password authentication (always available; no owner
+    # OAuth setup required).
+    password_auth_enabled: bool = True
+    registration_enabled: bool = True
+    password_min_length: int = 10
+    email_verify_ttl_hours: int = 48
+    password_reset_ttl_minutes: int = 30
+    # Optional email delivery for verification and password-reset links.
+    # When not configured, the API/UI clearly report that email is unavailable.
+    email_from: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = True
+    smtp_ssl: bool = False
+    resend_api_key: str = ""
+    # In-app telemetry persistence and retention (uses the existing database).
+    metrics_persistence_enabled: bool = True
+    metrics_flush_interval_seconds: int = 15
+    metrics_retention_days: int = 8
+    analytics_retention_days: int = 365
     google_client_id: str = ""
     google_client_secret: str = ""
     google_redirect_uri: str = ""
@@ -90,6 +115,20 @@ class Settings:
     sentry_traces_sample_rate: float = 0.0
     log_drain_url: str = ""
     log_drain_token: str = ""
+    # MultiCloudApp Intelligence agent configuration. The local deterministic
+    # knowledge/FAQ/reasoning engine is always available; an optional
+    # OpenAI-compatible LLM endpoint is off unless explicitly configured.
+    agent_enabled: bool = True
+    agent_llm_enabled: bool = False
+    agent_llm_provider: str = "openai_compatible"
+    agent_llm_base_url: str = ""
+    agent_llm_api_key: str = ""
+    agent_llm_model: str = ""
+    agent_llm_timeout_seconds: int = 20
+    # Local-development-only allowlisted documentation workflow. Never active
+    # in production; additionally requires explicit approval and CSRF.
+    agent_code_execution_enabled: bool = False
+    agent_workspace_repo_root: str = ""
 
     @property
     def is_production(self) -> bool:
@@ -124,6 +163,26 @@ class Settings:
             admin_emails=[e.lower() for e in _csv("ADMIN_EMAILS")],
             dev_auth_enabled=_env_bool("DEV_AUTH_ENABLED", False),
             demo_mode_enabled=_env_bool("DEMO_MODE_ENABLED", True),
+            showcase_mode_enabled=_env_bool(
+                "SHOWCASE_MODE_ENABLED", _env_bool("PUBLIC_DEMO_ENABLED", True)
+            ),
+            password_auth_enabled=_env_bool("PASSWORD_AUTH_ENABLED", True),
+            registration_enabled=_env_bool("REGISTRATION_ENABLED", True),
+            password_min_length=max(8, min(_env_int("PASSWORD_MIN_LENGTH", 10), 128)),
+            email_verify_ttl_hours=max(1, min(_env_int("EMAIL_VERIFY_TTL_HOURS", 48), 168)),
+            password_reset_ttl_minutes=max(5, min(_env_int("PASSWORD_RESET_TTL_MINUTES", 30), 120)),
+            email_from=(os.getenv("EMAIL_FROM") or os.getenv("SMTP_FROM") or "").strip()[:320],
+            smtp_host=(os.getenv("SMTP_HOST") or "").strip()[:255],
+            smtp_port=max(1, min(_env_int("SMTP_PORT", 587), 65535)),
+            smtp_username=(os.getenv("SMTP_USERNAME") or "").strip()[:320],
+            smtp_password=os.getenv("SMTP_PASSWORD", ""),
+            smtp_starttls=_env_bool("SMTP_STARTTLS", True),
+            smtp_ssl=_env_bool("SMTP_SSL", False),
+            resend_api_key=(os.getenv("RESEND_API_KEY") or "").strip(),
+            metrics_persistence_enabled=_env_bool("METRICS_PERSISTENCE_ENABLED", True),
+            metrics_flush_interval_seconds=max(5, min(_env_int("METRICS_FLUSH_INTERVAL_SECONDS", 15), 300)),
+            metrics_retention_days=max(1, min(_env_int("METRICS_RETENTION_DAYS", 8), 90)),
+            analytics_retention_days=max(1, min(_env_int("PRODUCT_ANALYTICS_RETENTION_DAYS", 365), 730)),
             google_client_id=os.getenv("GOOGLE_CLIENT_ID", ""),
             google_client_secret=os.getenv("GOOGLE_CLIENT_SECRET", ""),
             google_redirect_uri=os.getenv("GOOGLE_REDIRECT_URI", ""),
@@ -151,6 +210,15 @@ class Settings:
             sentry_traces_sample_rate=_env_float("SENTRY_TRACES_SAMPLE_RATE", 0.0),
             log_drain_url=os.getenv("LOG_DRAIN_URL", "").strip(),
             log_drain_token=os.getenv("LOG_DRAIN_TOKEN", "").strip(),
+            agent_enabled=_env_bool("AGENT_ENABLED", True),
+            agent_llm_enabled=_env_bool("AGENT_LLM_ENABLED", False),
+            agent_llm_provider=(os.getenv("AGENT_LLM_PROVIDER") or "openai_compatible").strip().lower()[:40],
+            agent_llm_base_url=(os.getenv("AGENT_LLM_BASE_URL") or "").strip()[:500],
+            agent_llm_api_key=(os.getenv("AGENT_LLM_API_KEY") or "").strip()[:500],
+            agent_llm_model=(os.getenv("AGENT_LLM_MODEL") or "").strip()[:120],
+            agent_llm_timeout_seconds=max(2, min(_env_int("AGENT_LLM_TIMEOUT_SECONDS", 20), 60)),
+            agent_code_execution_enabled=_env_bool("AGENT_CODE_EXECUTION_ENABLED", False),
+            agent_workspace_repo_root=(os.getenv("AGENT_WORKSPACE_REPO_ROOT") or "").strip()[:500],
         )
         if not settings.frontend_dist_dir:
             settings.frontend_dist_dir = os.path.abspath(

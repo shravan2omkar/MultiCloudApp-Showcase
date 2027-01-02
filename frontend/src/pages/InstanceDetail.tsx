@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { apiFetch, errorMessage } from "../api";
+import { useAuth } from "../auth";
 import { Alert, Badge, Card, DemoNotice, ErrorState, KeyValue, LoadingState, PageHeader, ProviderBadge, StateBadge } from "../components/ui";
 import { formatDate, formatJson, humanize, providerLabel, randomIdempotencyKey } from "../format";
 import type { ActionResponse, InstanceRecord } from "../types";
@@ -9,6 +10,7 @@ import type { ActionResponse, InstanceRecord } from "../types";
 type LifecycleAction = "start" | "stop" | "reboot" | "terminate";
 
 export default function InstanceDetailPage() {
+  const { readOnly } = useAuth();
   const [searchParams] = useSearchParams();
   const provider = searchParams.get("provider") ?? "";
   const externalId = searchParams.get("external_id") ?? "";
@@ -49,7 +51,7 @@ export default function InstanceDetailPage() {
   }, [load]);
 
   async function runAction(action: LifecycleAction) {
-    if (!instance) return;
+    if (!instance || readOnly) return;
     setBusy(action);
     setActionError(null);
     setActionResult(null);
@@ -150,6 +152,12 @@ export default function InstanceDetailPage() {
       />
 
       {isDemo ? <DemoNotice /> : null}
+      {readOnly ? (
+        <Alert tone="info" title="Read-only showcase">
+          Lifecycle actions are disabled in the public showcase workspace. Nothing can be started, stopped, rebooted or
+          terminated.
+        </Alert>
+      ) : null}
       {source === "demo" ? (
         <Alert tone="warning">
           Loaded from local demo records. No cloud provider was queried, and lifecycle actions below only mutate the
@@ -233,7 +241,7 @@ export default function InstanceDetailPage() {
               type="button"
               className="btn btn-secondary"
               onClick={() => void runAction("start")}
-              disabled={busy !== null}
+              disabled={readOnly || busy !== null}
             >
               {busy === "start" ? "Starting…" : "Start"}
             </button>
@@ -241,7 +249,7 @@ export default function InstanceDetailPage() {
               type="button"
               className="btn btn-secondary"
               onClick={() => void runAction("stop")}
-              disabled={busy !== null}
+              disabled={readOnly || busy !== null}
             >
               {busy === "stop" ? "Stopping…" : "Stop"}
             </button>
@@ -249,7 +257,7 @@ export default function InstanceDetailPage() {
               type="button"
               className="btn btn-secondary"
               onClick={() => void runAction("reboot")}
-              disabled={busy !== null}
+              disabled={readOnly || busy !== null}
             >
               {busy === "reboot" ? "Rebooting…" : "Reboot"}
             </button>
@@ -257,7 +265,7 @@ export default function InstanceDetailPage() {
               type="button"
               className="btn btn-danger-outline"
               onClick={() => setConfirmTerminate(true)}
-              disabled={busy !== null}
+              disabled={readOnly || busy !== null}
             >
               Terminate…
             </button>
@@ -274,7 +282,7 @@ export default function InstanceDetailPage() {
                   type="button"
                   className="btn btn-danger"
                   onClick={() => void runAction("terminate")}
-                  disabled={busy !== null}
+                  disabled={readOnly || busy !== null}
                 >
                   {busy === "terminate" ? "Terminating…" : "Confirm terminate"}
                 </button>

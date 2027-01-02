@@ -8,6 +8,8 @@ export interface User {
   is_admin: boolean;
   created_at: string | null;
   last_login_at: string | null;
+  email_verified?: boolean;
+  has_password?: boolean;
 }
 
 export interface ProvidersStatus {
@@ -16,12 +18,58 @@ export interface ProvidersStatus {
   dev: boolean;
 }
 
+export interface EmailDeliveryStatus {
+  configured: boolean;
+  provider: string | null;
+  reason: string;
+  note?: string;
+}
+
+export interface AuthenticationCapabilities {
+  password: boolean;
+  oauth?: ProvidersStatus;
+  showcase: boolean;
+}
+
+export interface AuthConfigResponse {
+  password_auth_enabled: boolean;
+  registration_enabled: boolean;
+  demo_mode_enabled: boolean;
+  showcase_mode_enabled: boolean;
+  email_delivery: EmailDeliveryStatus;
+}
+
+export interface EmailVerificationOutcome {
+  available?: boolean;
+  sent: boolean;
+  verified?: boolean;
+  status?: string;
+  message?: string;
+  already_verified?: boolean;
+}
+
 export interface AuthMeResponse {
   authenticated: boolean;
   user: User | null;
   csrf_token: string | null;
   providers: ProvidersStatus;
   demo_mode_enabled: boolean;
+  showcase_mode_enabled?: boolean;
+  read_only?: boolean;
+  password_auth_enabled?: boolean;
+  registration_enabled?: boolean;
+  email_delivery?: EmailDeliveryStatus;
+  authentication?: AuthenticationCapabilities;
+}
+
+export interface AuthSessionResponse {
+  authenticated: boolean;
+  user: User;
+  csrf_token: string;
+  read_only?: boolean;
+  showcase_mode_enabled?: boolean;
+  email_delivery?: EmailDeliveryStatus;
+  email_verification?: EmailVerificationOutcome;
 }
 
 export interface CredentialInfo {
@@ -305,4 +353,297 @@ export interface CreateSpecInput {
   assign_public_ip: boolean;
   subnet_id?: string | null;
   security_group_ids?: string[];
+}
+
+/* ---------------------------------------------------------------- Monitoring */
+
+export interface FreshnessInfo {
+  as_of: string;
+  last_collected_at: string | null;
+  age_seconds: number | null;
+  stale: boolean;
+}
+
+export interface MonitoringSummary {
+  requests: number;
+  status_classes: { "2xx": number; "3xx": number; "4xx": number; "5xx": number };
+  server_error_rate_percent: number | null;
+  client_error_rate_percent: number | null;
+  open_incidents: number;
+  resolved_incidents: number;
+  coverage_counts: Record<string, number>;
+  data_scope: string;
+}
+
+export interface LatencyStats {
+  count?: number;
+  avg?: number | null;
+  p50?: number | null;
+  p95?: number | null;
+  p99?: number | null;
+  max?: number | null;
+  approximate?: boolean;
+  method?: string;
+  note?: string;
+}
+
+export interface HistoryPoint {
+  bucket_start: string;
+  requests: number;
+  s4xx: number;
+  s5xx: number;
+  server_error_rate_percent: number;
+  avg_ms: number;
+  max_ms: number;
+}
+
+export interface RouteErrorRow {
+  route: string;
+  method: string;
+  requests: number;
+  s2xx: number;
+  s3xx: number;
+  s4xx: number;
+  s5xx: number;
+  error_rate_percent: number;
+  avg_ms: number;
+  max_ms: number;
+}
+
+export interface ExceptionRow {
+  id: string;
+  request_id: string;
+  error_type: string;
+  method: string;
+  route: string;
+  status_code: number;
+  created_at: string | null;
+}
+
+export interface IncidentRecord {
+  id: string;
+  kind: string;
+  severity: string;
+  status: string;
+  title: string;
+  summary: string;
+  route: string | null;
+  detected_by: string;
+  evidence: Record<string, unknown>;
+  evidence_type: string;
+  ai_hypothesis: boolean;
+  recommended_remediation: string | null;
+  opened_at: string | null;
+  last_seen_at: string | null;
+  resolved_at: string | null;
+  recovery_verified: boolean;
+}
+
+export interface CoverageItem {
+  id: string;
+  label: string;
+  status: string;
+  data_basis: string;
+  detail: string;
+  source: string;
+  freshness: FreshnessInfo;
+}
+
+export interface LiveProcessSnapshot {
+  scope: string;
+  process_started_at: string;
+  uptime_seconds: number;
+  requests_total: number;
+  status_classes: { "2xx": number; "3xx": number; "4xx": number; "5xx": number };
+  server_error_rate_percent: number | null;
+  client_error_rate_percent: number | null;
+  latency_ms: LatencyStats;
+  routes: Array<{
+    route: string;
+    requests: number;
+    server_errors: number;
+    avg_ms: number;
+    max_ms: number;
+  }>;
+  excluded_probe_routes: string[];
+  freshness: FreshnessInfo;
+  note: string;
+}
+
+export interface MonitoringOverview {
+  generated_at: string;
+  window: string;
+  window_start: string;
+  window_seconds: number;
+  available_windows: string[];
+  labels: Record<string, string>;
+  summary: MonitoringSummary;
+  latency: {
+    historical: LatencyStats;
+    historical_note: string;
+    live_process: LatencyStats & { approximate: boolean; note?: string };
+  };
+  history: {
+    source: string;
+    granularity: string;
+    points: HistoryPoint[];
+    retention_days: number;
+    persisted_bucket_count: number;
+    note: string;
+  };
+  live_process: LiveProcessSnapshot;
+  errors: {
+    recent_exceptions: ExceptionRow[];
+    routes: RouteErrorRow[];
+  };
+  database: {
+    status: string;
+    ready: boolean;
+    latency_ms: number | null;
+    active_sessions: number | null;
+    checked_at: string | null;
+    error_type: string | null;
+    note: string;
+  };
+  resources: {
+    process_cpu_percent: number | null;
+    process_rss_mb: number | null;
+    load_avg_1m: number | null;
+    uptime_seconds: number | null;
+    sampled_at: string | null;
+    host_metrics_available: boolean;
+    note: string;
+  };
+  auth: {
+    login_success: number;
+    login_failure: number;
+    registrations: number;
+    registration_rejections: number;
+    password_resets: number;
+    password_reset_requests: number;
+    email_verified: number;
+    logout: number;
+    active_sessions: number | null;
+    note: string;
+  };
+  analytics: {
+    total_events_window: number;
+    total_events_retained: number;
+    events: Array<{ event: string; category: string; count: number }>;
+    retention_days: number;
+    privacy: string;
+  };
+  deployments: Array<{
+    id: string;
+    release: string | null;
+    environment: string | null;
+    app_version: string | null;
+    started_at: string | null;
+    note: string | null;
+  }>;
+  incidents: {
+    open: IncidentRecord[];
+    resolved: IncidentRecord[];
+    detection: {
+      engine: string;
+      evidence_type: string;
+      ai_hypotheses_included: boolean;
+      window_minutes: number;
+      baseline_window_minutes: number;
+      thresholds: Record<string, string>;
+      note: string;
+    };
+    alerts: { configured: boolean; status: string; note: string };
+    recovery_verification: string;
+  };
+  coverage: CoverageItem[];
+  coverage_counts: Record<string, number>;
+  evidence_boundaries: string[];
+}
+
+/* ---------------------------------------------------------------- Agent */
+
+export interface AgentStatusResponse {
+  enabled: boolean;
+  name: string;
+  tagline: string;
+  engine: {
+    mode: string;
+    description: string;
+    llm: {
+      configured?: boolean;
+      enabled?: boolean;
+      provider?: string | null;
+      model?: string | null;
+      reason?: string;
+    };
+    fallback: string;
+    streaming: boolean;
+    streaming_note: string;
+  };
+  agents: Array<{ id: string; label: string; description: string }>;
+  workflow: Array<Record<string, unknown>>;
+  capabilities_summary: Record<string, unknown>;
+  code_execution: Record<string, unknown>;
+  knowledge_snapshot: Record<string, unknown>;
+  suggested_questions: string[];
+  faq_categories: string[];
+  final_deploy_note: string;
+  verified_on: string;
+}
+
+export interface AgentSource {
+  type?: string;
+  path?: string;
+  title?: string;
+  heading?: string;
+  url?: string;
+  label?: string;
+}
+
+export interface AgentToolCall {
+  tool?: string;
+  status?: string;
+  summary?: string;
+  executed?: boolean;
+  mutating?: boolean;
+  approval_required?: boolean;
+  duration_ms?: number;
+  error?: string;
+}
+
+export interface AgentAnswer {
+  agent: string;
+  agent_label: string;
+  answer: string;
+  confidence: string;
+  grounded: boolean;
+  engine: string;
+  llm: {
+    configured: boolean;
+    enabled: boolean;
+    provider: string | null;
+    model: string | null;
+    used: boolean;
+    reason: string;
+  };
+  sources: AgentSource[];
+  tool_calls: AgentToolCall[];
+  capability_ids: string[];
+  follow_ups: string[];
+  blocked_reasons: string[];
+  suggested_actions?: Array<Record<string, unknown>>;
+  disclaimer: string;
+  snapshot?: { generated_on?: string; source?: string };
+  [key: string]: unknown;
+}
+
+export interface AgentAskResponse {
+  answer: AgentAnswer;
+  stateless?: boolean;
+}
+
+export interface AgentChatResponse extends AgentAskResponse {
+  conversation?: { id: string; title: string; message_count?: number };
+  created_conversation?: boolean;
 }

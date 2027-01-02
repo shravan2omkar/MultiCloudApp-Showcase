@@ -11,6 +11,8 @@ const NAV_ITEMS = [
   { to: "/app/instances", label: "Instances" },
   { to: "/app/create", label: "Create instance" },
   { to: "/app/policy", label: "Free-tier policy" },
+  { to: "/app/agent", label: "MultiCloudApp Intelligence" },
+  { to: "/app/monitoring", label: "Monitoring" },
   { to: "/app/audit", label: "Audit logs" },
   { to: "/app/help", label: "Help & docs" },
   { to: "/app/settings", label: "Settings" },
@@ -36,7 +38,7 @@ export function ProtectedRoute() {
 }
 
 export function AppLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, readOnly } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -101,13 +103,28 @@ export function AppLayout() {
             ))}
           </nav>
           <div className="sidebar-foot">
-            <p className="small muted">
-              Free-tier-first. Auto-upgrades and paid fallbacks are always blocked by the server-side policy engine.
-            </p>
+            {readOnly ? (
+              <p className="small muted">
+                Read-only showcase. Cloud provider connections, credential storage and provisioning are disabled.
+              </p>
+            ) : (
+              <p className="small muted">
+                Free-tier-first. Auto-upgrades and paid fallbacks are always blocked by the server-side policy engine.
+              </p>
+            )}
           </div>
         </aside>
 
         <div className="main-area">
+          {readOnly ? (
+            <div className="showcase-banner" role="status">
+              <strong>SHOWCASE · READ-ONLY DEMO</strong>
+              <span>
+                Shared demo workspace. DEMO records are simulated; no real cloud account is connected and every change
+                is disabled.
+              </span>
+            </div>
+          ) : null}
           <header className="topbar">
             <button
               type="button"
@@ -137,7 +154,7 @@ export function AppLayout() {
                     onClick={handleLogout}
                     disabled={loggingOut}
                   >
-                    {loggingOut ? "Signing out…" : "Sign out"}
+                    {loggingOut ? "Signing out…" : readOnly ? "Exit showcase" : "Sign out"}
                   </button>
                 </>
               ) : null}

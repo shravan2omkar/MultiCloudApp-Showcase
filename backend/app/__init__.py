@@ -13,15 +13,16 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .config import Settings
-from .db import build_engine, build_session_factory
+from .db import build_engine, build_session_factory, session_scope
 from .errors import AppError
 from .logging_config import configure_logging, log_event
-from .models import Base
+from .models import Base, DeploymentEvent, utcnow
 from .observability import MetricsRegistry, capture_exception, init_sentry
 from .policies import CATALOG_VERSION
 from .providers import build_providers
 from .security.crypto import CredentialCipher
 from .services.audit import AuditLogger
+from .services.telemetry import TelemetryService, record_exception_event
 from .version import APP_VERSION
 
 logger = logging.getLogger(__name__)
@@ -37,12 +38,14 @@ def _json_error(payload: dict[str, Any], status_code: int):
 
 
 def _register_blueprints(app: Flask) -> None:
+    from .agent.routes import agent_bp
     from .auth.routes import auth_bp
     from .routes.credentials import credentials_bp
     from .routes.executive import executive_bp
     from .routes.health import health_bp
     from .routes.instances import instances_bp
     from .routes.meta import meta_bp
+    from .routes.monitoring import monitoring_bp
     from .routes.providers import providers_bp
 
     app.register_blueprint(auth_bp)
@@ -51,6 +54,8 @@ def _register_blueprints(app: Flask) -> None:
     app.register_blueprint(instances_bp)
     app.register_blueprint(meta_bp)
     app.register_blueprint(executive_bp)
+    app.register_blueprint(agent_bp)
+    app.register_blueprint(monitoring_bp)
     app.register_blueprint(health_bp)
 
 
@@ -84,6 +89,17 @@ def _register_error_handlers(app: Flask) -> None:
             extra={"extra_fields": {"request_id": request_id, "path": request.path, "error_type": type(error).__name__}},
         )
         capture_exception(error, request_id=request_id)
+        try:
+            record_exception_event(
+                app.extensions["session_factory"],
+                request_id=request_id,
+                error_type=type(error).__name__,
+                method=request.method,
+                route=request.url_rule.rule if request.url_rule is not None else "unmatched",
+                status_code=500,
+            )
+        except Exception:  # noqa: BLE001
+            pass
         if request.path.startswith("/api/") or request.path == "/api":
             return _json_error(
                 {"error": {"code": "internal_error", "message": "An unexpected server error occurred.", "request_id": request_id}},
@@ -156,6 +172,16 @@ def _register_request_hooks(app: Flask, settings: Settings) -> None:
                     status=response.status_code,
                     duration_ms=elapsed_ms,
                 )
+            telemetry = app.extensions.get("telemetry")
+            if telemetry is not None:
+                telemetry.record_request(
+                    method=request.method,
+                    route=route_rule,
+                    status=response.status_code,
+                    duration_ms=elapsed_ms,
+                )
+                if request.method == "GET" and request.path == "/" and response.status_code == 200:
+                    telemetry.record_event("landing_visit", category="acquisition", path="/")
             log_event(
                 logger,
                 logging.INFO if response.status_code < 500 else logging.ERROR,
@@ -229,6 +255,24 @@ def _register_spa_routes(app: Flask, settings: Settings) -> None:
         return _send_index()
 
 
+def _record_deployment_start(app: Flask, settings: Settings, session_factory) -> None:
+    """Persist an observed process-start deployment event (best effort)."""
+
+    try:
+        with session_scope(session_factory) as db:
+            db.add(
+                DeploymentEvent(
+                    release=(getattr(settings, "release", "") or "unknown")[:80],
+                    environment=(getattr(settings, "environment", "") or "unknown")[:32],
+                    app_version=APP_VERSION,
+                    started_at=utcnow(),
+                    note="Observed application process start; not proof of a successful Render deployment.",
+                )
+            )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Could not record deployment start event (%s)", type(exc).__name__)
+
+
 def create_app(settings: Settings | None = None) -> Flask:
     settings = settings or Settings.from_env()
     if not settings.testing:
@@ -259,11 +303,23 @@ def create_app(settings: Settings | None = None) -> Flask:
     app.extensions["providers"] = build_providers(settings)
     app.extensions["audit_logger"] = AuditLogger(session_factory)
     app.extensions["metrics"] = MetricsRegistry()
+    telemetry = TelemetryService(
+        session_factory=session_factory,
+        settings=settings,
+        registry=app.extensions["metrics"],
+    )
+    app.extensions["telemetry"] = telemetry
 
     _register_request_hooks(app, settings)
     _register_error_handlers(app)
     _register_blueprints(app)
     _register_spa_routes(app, settings)
+    _record_deployment_start(app, settings, session_factory)
+    telemetry.start()
+    if not settings.testing:
+        import atexit
+
+        atexit.register(telemetry.stop)
 
     logger.info(
         "MultiCloud Control Center API initialised",

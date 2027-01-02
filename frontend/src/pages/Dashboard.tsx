@@ -8,7 +8,7 @@ import { formatDate, humanize, providerLabel } from "../format";
 import type { DashboardResponse, InstanceRecord } from "../types";
 
 export default function DashboardPage() {
-  const { demoModeEnabled } = useAuth();
+  const { demoModeEnabled, readOnly } = useAuth();
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -243,18 +243,27 @@ export default function DashboardPage() {
               subtitle="Explore the interface with clearly labelled placeholder instances. No cloud provider is contacted."
             >
               <div className="inline-actions wrap">
-                <button type="button" className="btn btn-secondary" onClick={() => void seedDemo()} disabled={busy !== null}>
-                  {busy === "seed" ? "Seeding…" : "Seed demo instances"}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger-outline"
-                  onClick={() => void clearDemo()}
-                  disabled={busy !== null || data.instances.demo_total === 0}
-                >
-                  {busy === "clear" ? "Clearing…" : "Clear demo records"}
-                </button>
-                <span className="small muted">Demo rows are stored only in your tenant and never call provider APIs.</span>
+                {readOnly ? (
+                  <Alert tone="info" title="Read-only showcase">
+                    Demo records are pre-seeded for this shared workspace and cannot be changed. No cloud provider is
+                    connected and provisioning is disabled.
+                  </Alert>
+                ) : (
+                  <>
+                    <button type="button" className="btn btn-secondary" onClick={() => void seedDemo()} disabled={busy !== null}>
+                      {busy === "seed" ? "Seeding…" : "Seed demo instances"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger-outline"
+                      onClick={() => void clearDemo()}
+                      disabled={busy !== null || data.instances.demo_total === 0}
+                    >
+                      {busy === "clear" ? "Clearing…" : "Clear demo records"}
+                    </button>
+                    <span className="small muted">Demo rows are stored only in your tenant and never call provider APIs.</span>
+                  </>
+                )}
               </div>
             </Card>
           ) : (

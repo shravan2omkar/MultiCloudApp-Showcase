@@ -46,7 +46,7 @@ function initialName(): string {
 }
 
 export default function CreateInstancePage() {
-  const { demoModeEnabled } = useAuth();
+  const { demoModeEnabled, readOnly } = useAuth();
   const [step, setStep] = useState(0);
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [credentials, setCredentials] = useState<CredentialInfo[]>([]);
@@ -336,7 +336,7 @@ export default function CreateInstancePage() {
   }
 
   async function runPolicyCheck() {
-    if (!provider) return;
+    if (!provider || readOnly) return;
     setPlanning(true);
     setPlanError(null);
     setConfirmError(null);
@@ -357,7 +357,7 @@ export default function CreateInstancePage() {
   }
 
   async function confirmProvision() {
-    if (!plan?.confirmation_token || !plan.allowed || !confirmChecked) return;
+    if (readOnly || !plan?.confirmation_token || !plan.allowed || !confirmChecked) return;
     setConfirming(true);
     setConfirmError(null);
     try {
@@ -433,6 +433,12 @@ export default function CreateInstancePage() {
         <Alert tone="info" title="Demo mode">
           Demo mode is enabled for exploring the inventory. The wizard only provisions through real connected provider
           credentials; it never creates demo rows.
+        </Alert>
+      ) : null}
+      {readOnly ? (
+        <Alert tone="warning" title="Read-only showcase">
+          Provisioning is disabled in the public showcase workspace. No cloud provider is connected and no credentials
+          can be stored; the live provisioning flow requires signing in with a configured OAuth account.
         </Alert>
       ) : null}
 
@@ -923,7 +929,7 @@ export default function CreateInstancePage() {
                 </div>
 
                 <div className="inline-actions">
-                  <button type="button" className="btn btn-primary" onClick={() => void runPolicyCheck()} disabled={planning}>
+                  <button type="button" className="btn btn-primary" onClick={() => void runPolicyCheck()} disabled={readOnly || planning}>
                     {planning ? "Running policy check…" : plan ? "Re-run policy check" : "Run free-tier policy check"}
                   </button>
                   <span className="small muted">This does not provision anything yet.</span>
@@ -969,6 +975,7 @@ export default function CreateInstancePage() {
                               type="button"
                               className="btn btn-secondary btn-small"
                               onClick={() => void runPolicyCheck()}
+                              disabled={readOnly}
                             >
                               Re-run policy check
                             </button>
@@ -978,7 +985,7 @@ export default function CreateInstancePage() {
                           type="button"
                           className="btn btn-primary btn-large"
                           onClick={() => void confirmProvision()}
-                          disabled={!confirmChecked || confirming}
+                          disabled={readOnly || !confirmChecked || confirming}
                         >
                           {confirming ? "Provisioning…" : `Confirm & provision ${providerLabel(provider)} instance`}
                         </button>
@@ -1010,7 +1017,7 @@ export default function CreateInstancePage() {
               ← Back
             </button>
             {step < STEPS.length - 1 ? (
-              <button type="button" className="btn btn-primary" onClick={goNext} disabled={!canGoNext}>
+              <button type="button" className="btn btn-primary" onClick={goNext} disabled={!canGoNext || readOnly}>
                 Continue →
               </button>
             ) : (

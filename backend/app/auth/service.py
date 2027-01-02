@@ -17,10 +17,16 @@ from ..errors import CredentialError, ForbiddenError, UnauthorizedError
 from ..models import OAuthState, User, UserSession, utcnow
 from ..security.ratelimit import client_ip, enforce_rate_limit
 from ..security.tokens import generate_token, hash_token, tokens_equal
+from ..services.showcase import is_showcase_user
 
 logger = logging.getLogger(__name__)
 
 MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+# Exact mutation paths still allowed for the shared read-only showcase tenant.
+# /api/agent/ask is stateless (no database writes, no audit rows, no approvals)
+# so showcase visitors can try the grounded agent without gaining any write path.
+SHOWCASE_ALLOWED_MUTATIONS = frozenset({"/api/auth/logout", "/api/agent/ask"})
 
 
 def as_utc(value: datetime | None) -> datetime | None:
@@ -38,6 +44,8 @@ def user_public_dict(user: User) -> dict[str, Any]:
         "name": user.name,
         "avatar_url": user.avatar_url,
         "is_admin": bool(user.is_admin),
+        "email_verified": bool(getattr(user, "email_verified", False)),
+        "has_password": bool(getattr(user, "password_hash", None)),
         "created_at": user.created_at.isoformat() if user.created_at else None,
         "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
     }
@@ -146,6 +154,11 @@ def require_auth(fn: Callable) -> Callable:
                 raise UnauthorizedError("Sign in is required.", code="not_authenticated")
             user, session_row = loaded
             if request.method in MUTATING_METHODS:
+                if is_showcase_user(user) and request.path.rstrip("/") not in SHOWCASE_ALLOWED_MUTATIONS:
+                    raise ForbiddenError(
+                        "The public showcase workspace is read-only. Sign in with your own account to make changes.",
+                        code="showcase_read_only",
+                    )
                 if not origin_allowed(settings, request):
                     raise ForbiddenError("Request origin is not allowed.", code="origin_not_allowed")
                 _verify_csrf(session_row, request)
@@ -217,6 +230,8 @@ def upsert_oauth_user(
                 is_admin=email in settings.admin_emails,
                 google_sub=sub if provider == "google" else None,
                 github_sub=sub if provider == "github" else None,
+                email_verified=True,
+                email_verified_at=utcnow(),
             )
             db.add(user)
             db.flush()
@@ -224,9 +239,13 @@ def upsert_oauth_user(
         if not user.name and name:
             user.name = name[:200]
         if avatar_url:
-            user.avatar_url = avatar_url[:1000]
+            user.avatar_url = (avatar_url or "")[:1000] or None
         if email in settings.admin_emails:
             user.is_admin = True
+    # OAuth providers in this flow only return verified emails.
+    if not getattr(user, "email_verified", False):
+        user.email_verified = True
+        user.email_verified_at = utcnow()
     user.last_login_at = utcnow()
     return user
 
@@ -239,6 +258,8 @@ def upsert_dev_user(db, *, email: str, name: str, settings: Settings) -> User:
             email=email,
             name=(name or email.split("@")[0])[:200],
             is_admin=email in settings.admin_emails,
+            email_verified=True,
+            email_verified_at=utcnow(),
         )
         db.add(user)
         db.flush()

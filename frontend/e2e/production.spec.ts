@@ -10,9 +10,10 @@ test("production configuration hides development sign-in and serves secure healt
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Google sign-in not configured" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "GitHub sign-in not configured" })).toBeDisabled();
-  await expect(page.getByText("No sign-in method configured")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in securely" })).toBeVisible();
+  await expect(page.getByLabel("Email address")).toBeVisible();
   await expect(page.getByText("Development sign-in")).toHaveCount(0);
-  await expect(page.getByLabel("Email")).toHaveCount(0);
+  await expect(page.getByLabel("Email", { exact: true })).toHaveCount(0);
   await expect(page.getByText("This form is disabled in production")).toHaveCount(0);
 
   const providersResponse = await request.get("/api/auth/providers");

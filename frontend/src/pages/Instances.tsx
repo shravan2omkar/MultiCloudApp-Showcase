@@ -8,7 +8,7 @@ import { formatDate, providerLabel } from "../format";
 import type { InstanceRecord, InstancesListResponse, ProviderId } from "../types";
 
 export default function InstancesPage() {
-  const { demoModeEnabled } = useAuth();
+  const { demoModeEnabled, readOnly } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [data, setData] = useState<InstancesListResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -180,18 +180,26 @@ export default function InstancesPage() {
         </div>
         {demoModeEnabled ? (
           <div className="inline-actions wrap">
-            <button type="button" className="btn btn-secondary btn-small" onClick={() => void seedDemo()} disabled={busy !== null}>
-              {busy === "seed" ? "Seeding demo data…" : "Seed demo instances"}
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger-outline btn-small"
-              onClick={() => void clearDemo()}
-              disabled={busy !== null || !instances.some((item) => item.is_demo)}
-            >
-              {busy === "clear" ? "Clearing…" : "Clear demo records"}
-            </button>
-            <span className="small muted">Demo mode is enabled. Seeded rows are marked DEMO DATA and never call provider APIs.</span>
+            {readOnly ? (
+              <span className="small muted">
+                Read-only showcase: these demo records are pre-seeded for the shared workspace and cannot be changed.
+              </span>
+            ) : (
+              <>
+                <button type="button" className="btn btn-secondary btn-small" onClick={() => void seedDemo()} disabled={busy !== null}>
+                  {busy === "seed" ? "Seeding demo data…" : "Seed demo instances"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger-outline btn-small"
+                  onClick={() => void clearDemo()}
+                  disabled={busy !== null || !instances.some((item) => item.is_demo)}
+                >
+                  {busy === "clear" ? "Clearing…" : "Clear demo records"}
+                </button>
+                <span className="small muted">Demo mode is enabled. Seeded rows are marked DEMO DATA and never call provider APIs.</span>
+              </>
+            )}
           </div>
         ) : (
           <p className="small muted">Demo mode is disabled on this server.</p>

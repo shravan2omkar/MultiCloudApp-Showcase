@@ -1,0 +1,616 @@
+{
+  "schema_version": 1,
+  "pricing_checked_on": "2026-12-27",
+  "exchange_rate": {
+    "base": "USD",
+    "quote": "INR",
+    "rate": 92.951312,
+    "as_of": "2026-12-27",
+    "source": "https://open.er-api.com/v6/latest/USD",
+    "note": "Indicative reference rate fetched on 2026-12-27. Not a bank or checkout rate."
+  },
+  "classifications": [
+    "GENUINELY FREE",
+    "FREE WITH LIMITATIONS",
+    "PAID",
+    "TRIAL",
+    "PRICING UNVERIFIED"
+  ],
+  "disclaimer": "Research snapshot only. Providers change pricing, quotas and terms; always confirm on the linked official pages before relying on a figure. This agent never purchases, signs up, upgrades or authorizes charges.",
+  "entries": [
+    {
+      "id": "render_free_web_service",
+      "service": "Render Free web service",
+      "category": "hosting",
+      "classification": "FREE WITH LIMITATIONS",
+      "summary": "$0 compute plan for a web service. Render documents clear limitations for Free instances: spin-down after 15 minutes without inbound traffic, ~1 minute cold-start spin-up, ephemeral filesystem, and monthly included usage limits. Render's docs state Free instances should not be used for production applications.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://render.com/docs/free",
+        "https://render.com/pricing"
+      ],
+      "usd_monthly": 0,
+      "inr_monthly_estimate": 0,
+      "price_note": "$0 compute plan (Hobby workspace); Render bills supplementary outbound bandwidth if included monthly bandwidth is exceeded, or suspends Free services if no payment method is on file.",
+      "free_tier": {
+        "eligible": true,
+        "quotas": "750 Free instance hours per workspace per calendar month (reset monthly, no rollover); monthly included outbound bandwidth and build pipeline minutes apply.",
+        "limits": "Free web service spins down after 15 minutes of inactivity and takes about one minute to spin back up; ephemeral local filesystem; limited CPU/RAM versus paid compute; Render says not to use Free instances for production.",
+        "regions": "Regions are chosen when creating the service (the showcase blueprint uses Singapore). Verify Free-plan availability for your chosen region on the pricing page.",
+        "trial": "No trial needed; the Free compute plan is $0.",
+        "renewal": "Monthly usage allowances reset at the start of each calendar month; no automatic upgrade to a paid compute plan.",
+        "billing": "Monthly workspace usage. A supplementary outbound-bandwidth charge can apply if included monthly bandwidth is exceeded and a payment method exists.",
+        "overages": "Outbound bandwidth beyond the monthly included amount is billed as a supplementary amount (or Free services are suspended when no payment method is present). Paid add-ons/upgrades are separate.",
+        "retention": "No persistent local disk on Free instances; local files (including a local SQLite database) are lost on redeploy, restart or spin-down. Use external PostgreSQL for persistence.",
+        "cancellation": "Delete the service or stop using the workspace at any time; no long-term contract for Free compute.",
+        "lock_in": "Low to moderate: the app ships as a standard Docker image and runs elsewhere, while render.yaml is Render-specific deployment configuration."
+      },
+      "alternatives": [],
+      "notes": "Local Docker build was not available on the authoring workstation; CI contains a docker-build job."
+    },
+    {
+      "id": "supabase_free_postgres",
+      "service": "Supabase Free PostgreSQL",
+      "category": "database",
+      "classification": "FREE WITH LIMITATIONS",
+      "summary": "$0/month Free plan with a 500 MB database and unlimited API requests according to Supabase's pricing page. Projects on paid plans are not paused for inactivity; Free projects can pause after inactivity.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://supabase.com/pricing"
+      ],
+      "usd_monthly": 0,
+      "inr_monthly_estimate": 0,
+      "price_note": "$0/month on the Free plan with 500 MB database included. Pro is $25/month plus compute (with a $10/month compute credit covering one Micro instance).",
+      "free_tier": {
+        "eligible": true,
+        "quotas": "500 MB database; unlimited API requests; one Free project per organization (verify current limits on the pricing page).",
+        "limits": "Free projects can pause after inactivity and must be restored; Free plan has no paid-plan compute credits or backups/retention features beyond its tier.",
+        "regions": "Choose a project region at creation (the showcase project uses ap-southeast-2); verify Free-plan availability when creating.",
+        "trial": "No trial needed; Free plan is $0.",
+        "renewal": "Free plan remains $0 unless a paid plan or paid compute is added. Pro subscriptions renew monthly.",
+        "billing": "Organization-based billing; paid plans $25/month (Pro) or $599/month (Team) plus per-project compute, with $10/month compute credits on Pro/Team covering one Micro instance.",
+        "overages": "Paid plans are billed for additional projects/compute; Free plan is bounded by its limits rather than billed overages.",
+        "retention": "Free project data stays while active (paused projects can be restored); paid plans add backup/retention features and prevent inactivity pausing.",
+        "cancellation": "Downgrade or delete projects/plan in the dashboard; verify current cancellation terms on the pricing page.",
+        "lock_in": "Low: it is standard PostgreSQL, so the DATABASE_URL connection string is portable to any PostgreSQL host."
+      },
+      "alternatives": [
+        "supabase_pro"
+      ],
+      "notes": "Database was not re-verified live in this session; figures are from the fetched pricing page."
+    },
+    {
+      "id": "supabase_pro",
+      "service": "Supabase Pro",
+      "category": "database",
+      "classification": "PAID",
+      "summary": "$25/month Pro plan plus per-project compute, according to Supabase's pricing page. Paid-plan projects are not paused for inactivity and Pro includes $10/month in compute credits covering one Micro instance.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://supabase.com/pricing"
+      ],
+      "usd_monthly": 25,
+      "inr_monthly_estimate": 2323.78,
+      "price_note": "$25/month subscription + compute per project, with $10/month compute credits covering one Micro instance. Example from pricing page: Pro org with 2 Micro projects = $25 + $10 + $10 - $10 = $35/month.",
+      "free_tier": {
+        "eligible": false,
+        "quotas": "No Free plan. A paid plan is required for higher quotas, no inactivity pausing and production features.",
+        "limits": "Compute is sized and billed per project; usage beyond included quotas is billed.",
+        "regions": "Many project regions; verify Pro availability when creating.",
+        "trial": "Supabase may offer a trial on paid plans; not assumed for budgeting.",
+        "renewal": "Monthly subscription renews: $25/month Pro plus per-project compute.",
+        "billing": "Monthly organization billing plus per-project compute; $10/month compute credits included on Pro.",
+        "overages": "Additional projects each add compute; usage-based add-ons may apply.",
+        "retention": "Paid-plan projects are not paused for inactivity; paid features/backups depend on plan.",
+        "cancellation": "Downgrade inside the dashboard; check current terms before upgrading.",
+        "lock_in": "Low: standard PostgreSQL connection string remains portable."
+      },
+      "alternatives": [
+        "supabase_free_postgres"
+      ],
+      "notes": "Only needed when Free-plan limits (capacity, inactivity pausing, production features) are insufficient."
+    },
+    {
+      "id": "opentelemetry_stack",
+      "service": "OpenTelemetry SDK and Collector",
+      "category": "tracing",
+      "classification": "GENUINELY FREE",
+      "summary": "Open-source instrumentation libraries and Collector. There is no licence or subscription fee for the SDK/Collector itself; any cost comes from the backend or storage you choose to export traces to.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://opentelemetry.io/docs/languages/python/",
+        "https://github.com/open-telemetry/opentelemetry-python"
+      ],
+      "usd_monthly": 0,
+      "inr_monthly_estimate": 0,
+      "price_note": "No licence fee. You provide compute to run the app/Collector and pay any chosen trace backend.",
+      "free_tier": {
+        "eligible": true,
+        "quotas": "Open-source software; no vendor quota. Storage/ingest limits come from the exporter backend you pick.",
+        "limits": "You operate and maintain the instrumentation/Collector; sampling, storage and retention are your responsibility or that of a free-tier backend.",
+        "regions": "Runs anywhere you can run Python and the Collector.",
+        "trial": "Not applicable; open source.",
+        "renewal": "No subscription renewal.",
+        "billing": "No licence fee; infrastructure and backend costs are separate.",
+        "overages": "No vendor overage; capacity limits are those of your infrastructure/backend.",
+        "retention": "Controlled by your exporter/backend.",
+        "cancellation": "Remove instrumentation/Collector at any time.",
+        "lock_in": "Low: vendor-neutral OpenTelemetry APIs/OTLP; exporters can be switched."
+      },
+      "alternatives": [
+        "sentry_developer_free",
+        "grafana_cloud_free",
+        "better_stack_free"
+      ],
+      "notes": "Recommended instrumentation layer for self-hosted tracing. The app does not yet depend on OpenTelemetry."
+    },
+    {
+      "id": "sentry_developer_free",
+      "service": "Sentry Developer (Free)",
+      "category": "observability",
+      "classification": "FREE WITH LIMITATIONS",
+      "summary": "Free Developer plan: one user, Error Monitoring and Tracing, alerts/notifications via email, 10 custom dashboards, CLI and MCP access, according to Sentry's pricing page.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://sentry.io/pricing/"
+      ],
+      "usd_monthly": 0,
+      "inr_monthly_estimate": 0,
+      "price_note": "$0 Developer plan. Team is $29/month monthly or $26/month annual (unlimited users, 20 dashboards).",
+      "free_tier": {
+        "eligible": true,
+        "quotas": "One user, Error Monitoring and Tracing, 10 custom dashboards, CLI and MCP access; event quotas are not itemised in the fetched snapshot - verify on the pricing page.",
+        "limits": "Single user only; higher tiers add unlimited users, more dashboards and advanced insights.",
+        "regions": "SaaS (region options depend on plan; verify at signup).",
+        "trial": "Free plan needs no trial. Team plan offers a trial ('Start trial' on pricing page).",
+        "renewal": "Free plan is $0; paid Team plan is monthly/annual unless cancelled.",
+        "billing": "Free plan $0; Team $29/month monthly ($26/month annual) plus additional event usage.",
+        "overages": "Additional events are billed on paid tiers; Free plan is bounded by plan limits.",
+        "retention": "Retention depends on plan/event volume; Business lists 90-day lookback for Insights. Verify exact retention for your plan on the pricing page.",
+        "cancellation": "Cancel/downgrade paid plan; Free plan can simply be stopped.",
+        "lock_in": "Moderate: Sentry SDK is used today; telemetry export can be changed, but dashboards/alerts are Sentry-specific."
+      },
+      "alternatives": [
+        "opentelemetry_stack",
+        "grafana_cloud_free",
+        "better_stack_free",
+        "datadog_paid"
+      ],
+      "notes": "Alternative to a full tracing build: existing Sentry SDK integration can be enabled with a DSN, but the app currently has no custom spans/instrumentation and no Sentry DSN configured."
+    },
+    {
+      "id": "sentry_team_trial",
+      "service": "Sentry Team (trial then paid)",
+      "category": "observability",
+      "classification": "TRIAL",
+      "summary": "Sentry's pricing page shows a trial option on the Team plan. After the trial, Team costs $29/month monthly ($26/month annual) and includes unlimited users, 20 custom dashboards and additional events.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://sentry.io/pricing/"
+      ],
+      "usd_monthly": 29,
+      "inr_monthly_estimate": 2695.59,
+      "price_note": "Trial converts to paid Team plan: $29/month monthly or $26/month annual, plus additional event usage. Trial length/terms not itemised in the fetched snapshot.",
+      "free_tier": {
+        "eligible": false,
+        "quotas": "Trial of a paid plan, not an always-free tier.",
+        "limits": "Becomes a paid subscription after the trial unless cancelled.",
+        "regions": "Verify at signup.",
+        "trial": "Trial offered on Team plan per pricing page ('Start trial').",
+        "renewal": "Converts to a monthly or annual paid Team subscription unless cancelled before the trial ends.",
+        "billing": "Paid Team subscription $29/month monthly or $26/month annual plus additional event usage.",
+        "overages": "Additional events billed beyond included volume.",
+        "retention": "Per Team plan; verify on pricing page.",
+        "cancellation": "Cancel before the trial ends to avoid charges.",
+        "lock_in": "Moderate: Sentry-specific dashboards/alerts once adopted."
+      },
+      "alternatives": [
+        "sentry_developer_free",
+        "opentelemetry_stack",
+        "grafana_cloud_free"
+      ],
+      "notes": "Do not start a trial for a target-0 budget unless you accept potential conversion to paid. Listed so the cost agent can warn about trial-to-paid conversion."
+    },
+    {
+      "id": "grafana_cloud_free",
+      "service": "Grafana Cloud Free",
+      "category": "observability",
+      "classification": "FREE WITH LIMITATIONS",
+      "summary": "Grafana Cloud's Free tier is $0 (\"Always free\"... \"No charges ever\") with usage limits and 14-day retention for metrics, logs, traces, profiles and k6 tests. Pro starts from $19/month plus usage.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://grafana.com/pricing/"
+      ],
+      "usd_monthly": 0,
+      "inr_monthly_estimate": 0,
+      "price_note": "$0 Free tier; Pro from $19/month + usage.",
+      "free_tier": {
+        "eligible": true,
+        "quotas": "All Grafana Cloud services with usage limits; exact per-signal limits are shown on the pricing page/dashboard.",
+        "limits": "Usage limits per service and 14-day retention on Free.",
+        "regions": "Grafana Cloud hosted stack; verify data-region options at signup.",
+        "trial": "Free tier is always free; no trial needed.",
+        "renewal": "Free is $0; Pro is a self-serve monthly subscription from $19/month plus usage.",
+        "billing": "Free $0; Pro from $19/month + usage.",
+        "overages": "Pro has usage-based billing above included amounts; Free is limited by its quota.",
+        "retention": "14 days for metrics, logs, traces, profiles and k6 performance tests on Free.",
+        "cancellation": "Cancel Pro anytime; Free tier has no charge to cancel.",
+        "lock_in": "Moderate: open-source Grafana/Loki/Tempo/Mimir/Pyroscope stack and OTLP ingestion; managed dashboards are Grafana-specific."
+      },
+      "alternatives": [
+        "opentelemetry_stack",
+        "sentry_developer_free",
+        "better_stack_free",
+        "datadog_paid"
+      ],
+      "notes": "Good free trace backend for OpenTelemetry if 14-day retention and free-tier usage limits are acceptable."
+    },
+    {
+      "id": "better_stack_free",
+      "service": "Better Stack Observability (personal free tier)",
+      "category": "observability",
+      "classification": "FREE WITH LIMITATIONS",
+      "summary": "Better Stack's pricing page advertises logs, metrics, traces, errors, uptime monitoring and incident management with a free plan \"for personal use\" (observability). Paid plans and a 60-day guarantee (for most products) are advertised.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://betterstack.com/pricing"
+      ],
+      "usd_monthly": 0,
+      "inr_monthly_estimate": 0,
+      "price_note": "Free for personal use per pricing page; exact included telemetry volumes are not itemised in the fetched snapshot - verify on the page.",
+      "free_tier": {
+        "eligible": true,
+        "quotas": "Personal-use free observability plan; exact logs/metrics/traces limits not itemised in the fetched snapshot - verify on the pricing page.",
+        "limits": "Personal-use scope; paid plans needed for team/commercial use and larger volumes.",
+        "regions": "Multiple hosting regions advertised; verify free-tier region support.",
+        "trial": "Pricing page mentions a 60-day guarantee for most products; verify trial terms before signing up.",
+        "renewal": "Free plan $0; paid plans renew monthly/annually unless cancelled.",
+        "billing": "Free personal tier; paid plans billed per plan/usage.",
+        "overages": "Paid plans may bill usage above plan limits; verify on pricing page.",
+        "retention": "Depends on plan; verify on pricing page.",
+        "cancellation": "Cancel paid plan anytime; verify terms on pricing page.",
+        "lock_in": "Moderate: OpenTelemetry-compatible ingestion is advertised, but product-specific dashboards/alerts are Better Stack-specific."
+      },
+      "alternatives": [
+        "opentelemetry_stack",
+        "sentry_developer_free",
+        "grafana_cloud_free"
+      ],
+      "notes": "Good for logs/uptime/incident tooling alongside tracing; confirm exact Free quotas on the live pricing page."
+    },
+    {
+      "id": "datadog_paid",
+      "service": "Datadog Observability",
+      "category": "observability",
+      "classification": "PAID",
+      "summary": "Datadog is a paid, usage-based observability platform. The 2026-12-27 pricing snapshot did not confirm an always-free full observability/tracing tier, and exact pricing depends on products and usage volumes.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://www.datadoghq.com/pricing/"
+      ],
+      "usd_monthly": null,
+      "inr_monthly_estimate": null,
+      "price_note": "Usage-based pricing across products; exact monthly cost requires a product/volume estimate on the official pricing page. No INR estimate is shown to avoid inventing a figure.",
+      "free_tier": {
+        "eligible": false,
+        "quotas": "Not assumed free. Any limited trial/free allowances must be verified on the official pricing page for the exact products you need.",
+        "limits": "Full observability/tracing is a paid offering; billing scales with hosts, events, spans and other usage.",
+        "regions": "SaaS; region options depend on site/plan.",
+        "trial": "A trial may be offered; do not assume a free tier for production budgeting.",
+        "renewal": "Paid subscriptions/usage accrue and renew monthly unless cancelled.",
+        "billing": "Usage-based per product/host/event; verify current rates on the official pricing page.",
+        "overages": "Usage-based billing continues above committed/included amounts.",
+        "retention": "Depends on selected products/plans; verify on official pricing page.",
+        "cancellation": "Cancel paid plan per contract/terms; verify before committing.",
+        "lock_in": "Higher: proprietary agents, dashboards, alerts and billing model; moving requires re-instrumentation/migration."
+      },
+      "alternatives": [
+        "opentelemetry_stack",
+        "sentry_developer_free",
+        "grafana_cloud_free",
+        "better_stack_free"
+      ],
+      "notes": "Not recommended for a target-0 budget unless a genuinely free allowance is verified for the needed products."
+    },
+    {
+      "id": "ollama_local_models",
+      "service": "Ollama local open models",
+      "category": "ai",
+      "classification": "GENUINELY FREE",
+      "summary": "Ollama's pricing page highlights running models locally with no subscription and no service fees ($0). You use your own hardware (CPU/RAM/GPU) and optionally an OpenAI-compatible local endpoint.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://ollama.com/pricing"
+      ],
+      "usd_monthly": 0,
+      "inr_monthly_estimate": 0,
+      "price_note": "$0 for local use; no service fees or subscription. Hardware and electricity are your own cost, not billed by Ollama.",
+      "free_tier": {
+        "eligible": true,
+        "quotas": "Local execution; no service subscription. The pricing page lists 3 concurrent requests for the local individual offering - verify current terms.",
+        "limits": "Limited by your own CPU/RAM/GPU, model quality and local availability; no managed SLA. Local models are not required for this app's built-in deterministic AI agent.",
+        "regions": "Runs locally wherever you install it.",
+        "trial": "Not applicable; no signup required for local use.",
+        "renewal": "No subscription renewal.",
+        "billing": "No service fees; you pay only for your own hardware/electricity.",
+        "overages": "No hosted overage; hardware limits apply.",
+        "retention": "You control models/data on your machine.",
+        "cancellation": "Uninstall/stop using it at any time.",
+        "lock_in": "Low: open models and local API; this app accepts any OpenAI-compatible endpoint."
+      },
+      "alternatives": [
+        "openai_compatible_api"
+      ],
+      "notes": "Optional local LLM endpoint; the agent already works with its deterministic local knowledge engine without any model server."
+    },
+    {
+      "id": "openai_compatible_api",
+      "service": "OpenAI-compatible hosted LLM API",
+      "category": "ai",
+      "classification": "PAID",
+      "summary": "Hosted OpenAI API models are usage-based paid services (token pricing). The app supports an optional OpenAI-compatible endpoint but ships with AGENT_LLM_ENABLED=false and has no hardcoded key or assumed free quota.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://openai.com/api/pricing/"
+      ],
+      "usd_monthly": null,
+      "inr_monthly_estimate": null,
+      "price_note": "Usage-based per-token pricing that varies by model; no fixed monthly figure is shown here. Verify current token rates on the official pricing page.",
+      "free_tier": {
+        "eligible": false,
+        "quotas": "No always-free API tier is assumed by this app. Promotional credits, if any, are time-limited and must be verified.",
+        "limits": "Requires an account with billing/credits; rate limits and available models depend on usage tier.",
+        "regions": "Provider-supported countries/regions only; verify eligibility for your location.",
+        "trial": "Promotions/trials may exist but are not assumed; do not rely on them for a target-0 budget.",
+        "renewal": "Usage-based billing continues while the API key is active; no subscription expiry required to incur charges.",
+        "billing": "Pay per token/usage; set hard usage limits in the provider dashboard if enabled.",
+        "overages": "All usage beyond any credits is billed to the payment method.",
+        "retention": "Provider data-retention policies apply to prompts sent; this app sends only the chat message and bounded retrieved evidence when enabled.",
+        "cancellation": "Disable the feature (AGENT_LLM_ENABLED=false) and revoke the API key at any time.",
+        "lock_in": "Low for this app: the provider is optional and OpenAI-compatible; the local engine works with it disabled and another endpoint can be substituted."
+      },
+      "alternatives": [
+        "ollama_local_models"
+      ],
+      "notes": "Keep AGENT_LLM_ENABLED=false and use the local engine for a INR 0 AI budget."
+    },
+    {
+      "id": "github_oauth_app",
+      "service": "GitHub OAuth App",
+      "category": "auth",
+      "classification": "GENUINELY FREE",
+      "summary": "Creating a GitHub OAuth App for sign-in does not require a paid GitHub plan. Standard OAuth App creation is free; only the operator configures client id/secret in the deployment environment.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app"
+      ],
+      "usd_monthly": 0,
+      "inr_monthly_estimate": 0,
+      "price_note": "No charge to create/use a GitHub OAuth App. GitHub paid plans are unrelated to OAuth App sign-in here.",
+      "free_tier": {
+        "eligible": true,
+        "quotas": "Standard OAuth App creation on a GitHub account; GitHub API rate limits for the sign-in flow apply (a handful of calls per login).",
+        "limits": "Requires a GitHub account and operator-managed client ID/secret plus callback URL; not configured by default in this repo.",
+        "regions": "Global GitHub service.",
+        "trial": "Not applicable.",
+        "renewal": "No subscription renewal.",
+        "billing": "No billing for OAuth App creation.",
+        "overages": "No OAuth App overage charges known; standard GitHub API rate limits apply.",
+        "retention": "GitHub holds OAuth app settings; this app stores only the OAuth subject id on the user and never the client secret in the database.",
+        "cancellation": "Delete the OAuth App in GitHub settings and remove the env vars.",
+        "lock_in": "Low: sign-in providers are pluggable (Google, GitHub, dev-only, showcase read-only)."
+      },
+      "alternatives": [],
+      "notes": "Google OAuth is also available but Google verification/policy terms were not priced in this snapshot; treat Google OAuth configuration as operator-managed."
+    },
+    {
+      "id": "aws_free_tier",
+      "service": "AWS EC2 (account-specific free tier/eligibility)",
+      "category": "cloud_provider",
+      "classification": "PRICING UNVERIFIED",
+      "summary": "AWS free-tier offers and account eligibility change over time and depend on account age/usage/billing history. This snapshot did not re-verify current AWS Free Tier quotas or prices on 2026-12-27; the app's policy engine fails closed when eligibility cannot be verified.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://aws.amazon.com/free/"
+      ],
+      "usd_monthly": null,
+      "inr_monthly_estimate": null,
+      "price_note": "Not verified in this snapshot. Do not assume a $0 bill from AWS; run the app's policy verification or check the AWS pricing/free-tier pages for your account.",
+      "free_tier": {
+        "eligible": false,
+        "quotas": "PRICING UNVERIFIED - current free-tier quotas were not re-checked for this snapshot.",
+        "limits": "Account eligibility depends on AWS account age/usage/billing; the app marks uncertain accounts as requires_verification and blocks provisioning.",
+        "regions": "Allowlisted regions in the app are ap-south-1, us-east-1, us-west-2 and eu-central-1; free-tier availability by region is not re-verified.",
+        "trial": "AWS may offer credits/trials; not assumed.",
+        "renewal": "On-demand usage can accrue charges; the app never auto-upgrades or falls back to paid shapes.",
+        "billing": "AWS billing is account-specific; no billing integration is connected to this app, so spend is shown as UNAVAILABLE.",
+        "overages": "Possible outside free allowances (egress, storage, public IPv4, other services); not quantified here.",
+        "retention": "AWS service-specific; not verified.",
+        "cancellation": "Manage resources in AWS; the app's terminate action is guarded and audited but the app does not close your AWS account.",
+        "lock_in": "Provider-specific adapter; instances are standard EC2 but driver is boto3."
+      },
+      "alternatives": [
+        "oracle_cloud_always_free"
+      ],
+      "notes": "Live AWS calls are mocked in tests and were not executed in this session. Only attempt real provider flows with your own least-privilege credentials and explicit intent."
+    },
+    {
+      "id": "gcp_free_tier",
+      "service": "Google Compute Engine (account-specific free tier/eligibility)",
+      "category": "cloud_provider",
+      "classification": "PRICING UNVERIFIED",
+      "summary": "Google Cloud free-tier eligibility and terms are account-specific and can change. This snapshot did not re-verify current GCE free-tier quotas or prices on 2026-12-27; the policy engine requires verified eligibility before provisioning.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://cloud.google.com/free/docs/free-cloud-features"
+      ],
+      "usd_monthly": null,
+      "inr_monthly_estimate": null,
+      "price_note": "Not verified in this snapshot. Do not assume a $0 bill from GCP; verify account eligibility and current free-tier terms.",
+      "free_tier": {
+        "eligible": false,
+        "quotas": "PRICING UNVERIFIED - current free-tier quotas were not re-checked for this snapshot.",
+        "limits": "Billing/account eligibility must be verified; the app blocks provisioning until verified.",
+        "regions": "Allowlisted regions in the app are us-central1, us-east1 and us-west1; free-tier availability by region is not re-verified.",
+        "trial": "Google Cloud may offer trial credits; not assumed.",
+        "renewal": "Charges can accrue outside free allowances; the app never auto-upgrades or falls back to paid shapes.",
+        "billing": "GCP billing is account-specific; no billing integration is connected, so spend is shown as UNAVAILABLE.",
+        "overages": "Possible outside free allowances (egress, disks, public IPs, services); not quantified here.",
+        "retention": "GCP service-specific; not verified.",
+        "cancellation": "Manage resources in Google Cloud; terminate actions in the app are guarded and audited.",
+        "lock_in": "Provider-specific adapter using google-cloud-compute; instances are standard GCE VMs."
+      },
+      "alternatives": [
+        "oracle_cloud_always_free"
+      ],
+      "notes": "Live GCP calls are mocked in tests and were not executed in this session."
+    },
+    {
+      "id": "oracle_cloud_always_free",
+      "service": "Oracle Cloud Infrastructure Always Free",
+      "category": "cloud_provider",
+      "classification": "PRICING UNVERIFIED",
+      "summary": "Oracle Cloud has historically advertised Always Free compute resources, but current quotas, eligibility, home-region behaviour and regional availability were not re-verified in this snapshot. Treat as unverified until checked against Oracle's current terms and the app's policy catalog.",
+      "pricing_checked_on": "2026-12-27",
+      "sources": [
+        "https://www.oracle.com/cloud/free/"
+      ],
+      "usd_monthly": null,
+      "inr_monthly_estimate": null,
+      "price_note": "Not verified in this snapshot. Verify current Always Free allowances and account requirements on Oracle's official page before relying on them.",
+      "free_tier": {
+        "eligible": false,
+        "quotas": "PRICING UNVERIFIED - not re-checked for this snapshot. The app's policy catalog has its own OCI Allowlist (e.g. VM.Standard.E2.1.Micro and A1 shapes with storage limits) that must be verified against Oracle's current terms.",
+        "limits": "Always Free capacity can be unavailable in some regions and account/upgrade status may change eligibility; the app fails closed when eligibility is unverifiable.",
+        "regions": "The app uses OCI home-region subscription checks; Always Free availability varies by home region.",
+        "trial": "Oracle may offer free-trial credits separate from Always Free; not assumed.",
+        "renewal": "Paid resources/upgrades could accrue charges; the app never auto-upgrades.",
+        "billing": "Account-specific; no billing integration is connected, so spend is shown as UNAVAILABLE.",
+        "overages": "Possible if you create resources outside Always Free limits; not quantified here.",
+        "retention": "Oracle-specific; verify idle-resource policies on the official page.",
+        "cancellation": "Manage resources in OCI; terminate actions in the app are guarded and audited.",
+        "lock_in": "Provider-specific adapter using the OCI SDK; instances are standard OCI compute."
+      },
+      "alternatives": [
+        "aws_free_tier",
+        "gcp_free_tier"
+      ],
+      "notes": "Live OCI calls are mocked in tests and were not executed in this session."
+    }
+  ],
+  "capability_profiles": {
+    "default": {
+      "title": "Platform running this app (web service + database + AI)",
+      "headline_classification": "FREE WITH LIMITATIONS",
+      "entries": [
+        "render_free_web_service",
+        "supabase_free_postgres",
+        "ollama_local_models",
+        "openai_compatible_api"
+      ],
+      "paid_only_when": [
+        "Render Free instances are unsuitable for production (they spin down after 15 minutes idle, have ephemeral local storage and limited resources), so a paid compute plan or another host is needed for an always-on SLA.",
+        "Supabase Free's 500 MB database or inactivity pausing becomes a blocker, so Supabase Pro ($25/month + compute) or another PostgreSQL host is needed.",
+        "You choose a hosted LLM API instead of the built-in local engine or local Ollama models; that usage is paid per token."
+      ]
+    },
+    "distributed_tracing": {
+      "title": "Distributed tracing (add to this app)",
+      "headline_classification": "GENUINELY FREE",
+      "entries": [
+        "opentelemetry_stack",
+        "sentry_developer_free",
+        "grafana_cloud_free",
+        "better_stack_free",
+        "sentry_team_trial",
+        "datadog_paid"
+      ],
+      "paid_only_when": [
+        "You need more than Sentry Developer's single user, more dashboards/event volume or advanced insights (Team: $29/month monthly or $26/month annual).",
+        "You need trace retention longer than Grafana Cloud Free's 14 days or usage above free-tier limits (Pro from $19/month + usage).",
+        "You want Datadog's full platform; it is usage-based paid and no full free tracing tier was confirmed in this snapshot."
+      ]
+    },
+    "monitoring": {
+      "title": "Monitoring, error tracking and alerting",
+      "headline_classification": "FREE WITH LIMITATIONS",
+      "entries": [
+        "sentry_developer_free",
+        "grafana_cloud_free",
+        "better_stack_free",
+        "sentry_team_trial",
+        "datadog_paid"
+      ],
+      "paid_only_when": [
+        "You need multiple users, longer retention or higher event/telemetry volumes than the free tiers include.",
+        "You need Datadog-specific integrations or a paid uptime/incident SLA.",
+        "Render Free web services spin down after inactivity; an always-on SLA needs paid compute or another host."
+      ]
+    },
+    "ai_provider": {
+      "title": "AI answering engine for MultiCloudApp Intelligence",
+      "headline_classification": "GENUINELY FREE",
+      "entries": [
+        "ollama_local_models",
+        "openai_compatible_api"
+      ],
+      "paid_only_when": [
+        "You want hosted frontier-model synthesis instead of the built-in deterministic local engine or local Ollama models; hosted APIs are paid per token and disabled by default."
+      ]
+    },
+    "hosting": {
+      "title": "Application hosting",
+      "headline_classification": "FREE WITH LIMITATIONS",
+      "entries": [
+        "render_free_web_service"
+      ],
+      "paid_only_when": [
+        "You need an always-on production SLA or more CPU/RAM/bandwidth than Render Free includes."
+      ]
+    },
+    "database": {
+      "title": "PostgreSQL database",
+      "headline_classification": "FREE WITH LIMITATIONS",
+      "entries": [
+        "supabase_free_postgres",
+        "supabase_pro"
+      ],
+      "paid_only_when": [
+        "You exceed the Free plan's 500 MB database or cannot tolerate inactivity pausing / need paid backups and production features."
+      ]
+    },
+    "auth": {
+      "title": "Sign-in with GitHub OAuth",
+      "headline_classification": "GENUINELY FREE",
+      "entries": [
+        "github_oauth_app"
+      ],
+      "paid_only_when": [
+        "Not required for GitHub OAuth App creation; paid plans are not needed for this sign-in integration."
+      ]
+    },
+    "cloud_providers": {
+      "title": "Cloud provider accounts (AWS / GCP / OCI)",
+      "headline_classification": "PRICING UNVERIFIED",
+      "entries": [
+        "aws_free_tier",
+        "gcp_free_tier",
+        "oracle_cloud_always_free"
+      ],
+      "paid_only_when": [
+        "Any usage outside a provider's verified free allowances, or an account that is not eligible for free tier. Current provider pricing/quotas were NOT re-verified in this snapshot (PRICING UNVERIFIED); check official provider pages and the app's policy decisions before creating anything."
+      ]
+    },
+    "agent": {
+      "title": "AI Intelligence agent runtime (local engine / optional LLM)",
+      "headline_classification": "GENUINELY FREE",
+      "entries": [
+        "ollama_local_models",
+        "openai_compatible_api"
+      ],
+      "paid_only_when": [
+        "You enable a hosted OpenAI-compatible LLM endpoint; the deterministic local engine, FAQ search, capability registry, operations tools, cost research and approval workflow require no paid AI subscription."
+      ]
+    }
+  }
+}

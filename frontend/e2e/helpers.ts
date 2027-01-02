@@ -9,7 +9,7 @@ export async function loginViaDev(page: Page, prefix = "e2e", name = "E2E Owner"
   const email = uniqueEmail(prefix);
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Display name").fill(name);
   await page.getByRole("button", { name: "Sign in locally" }).click();
   await expect(page).toHaveURL(/\/app$/);

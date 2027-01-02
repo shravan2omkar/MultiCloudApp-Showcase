@@ -27,6 +27,16 @@ REQUIRED_TABLES = (
     "instances",
     "operations",
     "audit_logs",
+    "agent_conversations",
+    "agent_messages",
+    "agent_approvals",
+    "auth_action_tokens",
+    "request_metric_buckets",
+    "system_metric_buckets",
+    "product_events",
+    "exception_events",
+    "incidents",
+    "deployment_events",
 )
 
 

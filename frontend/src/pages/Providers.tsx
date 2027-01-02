@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { apiFetch, errorMessage } from "../api";
+import { useAuth } from "../auth";
 import { Alert, Card, ErrorState, LoadingState, PageHeader, ProviderBadge, StateBadge } from "../components/ui";
 import { formatDate, providerLabel, providerLongName } from "../format";
 import type { AccountEligibility, CredentialInfo, ProviderId } from "../types";
@@ -50,6 +51,7 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 export default function ProvidersPage() {
+  const { readOnly } = useAuth();
   const [credentials, setCredentials] = useState<CredentialInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -92,6 +94,7 @@ export default function ProvidersPage() {
 
   async function handleConnect(event: FormEvent, provider: ProviderId) {
     event.preventDefault();
+    if (readOnly) return;
     setMessage(null);
     const raw = forms[provider];
     const credentialsPayload: Record<string, string> = {};
@@ -127,6 +130,7 @@ export default function ProvidersPage() {
   }
 
   async function handleValidate(provider: ProviderId) {
+    if (readOnly) return;
     setMessage(null);
     setBusy(`validate-${provider}`);
     try {
@@ -160,6 +164,7 @@ export default function ProvidersPage() {
   }
 
   async function handleDelete(provider: ProviderId) {
+    if (readOnly) return;
     setMessage(null);
     setBusy(`delete-${provider}`);
     try {
@@ -188,6 +193,12 @@ export default function ProvidersPage() {
         description="Select a provider, connect least-privilege credentials, and validate them before using any resource workflow."
       />
 
+      {readOnly ? (
+        <Alert tone="warning" title="Read-only showcase">
+          Cloud provider connections are disabled in the public showcase workspace. No credentials can be entered or
+          stored and no provider API is called. Sign in with a configured OAuth account to connect your own provider.
+        </Alert>
+      ) : null}
       {message ? (
         <Alert tone={message.tone === "success" ? "success" : message.tone === "danger" ? "danger" : message.tone === "warning" ? "warning" : "info"}>
           {message.text}
@@ -261,7 +272,7 @@ export default function ProvidersPage() {
                     type="button"
                     className="btn btn-secondary"
                     onClick={() => void handleValidate(selected)}
-                    disabled={busy !== null}
+                    disabled={readOnly || busy !== null}
                   >
                     {busy === `validate-${selected}` ? "Validating…" : "Re-validate stored credential"}
                   </button>
@@ -316,7 +327,7 @@ export default function ProvidersPage() {
                       </div>
                     </div>
                   ) : (
-                    <button type="button" className="btn btn-danger-outline" onClick={() => setConfirmDelete(selected)}>
+                    <button type="button" className="btn btn-danger-outline" onClick={() => setConfirmDelete(selected)} disabled={readOnly}>
                       Disconnect {providerLabel(selected)}
                     </button>
                   )}
@@ -376,8 +387,8 @@ export default function ProvidersPage() {
                   stored encrypted with AES-256-GCM. They are never returned by the API, logged, or placed in audit
                   details, and this form is cleared after connecting.
                 </Alert>
-                <button type="submit" className="btn btn-primary" disabled={busy !== null}>
-                  {busy === `connect-${selected}` ? "Validating with provider…" : `Validate & connect ${providerLabel(selected)}`}
+                <button type="submit" className="btn btn-primary" disabled={readOnly || busy !== null}>
+                  {busy === `connect-${selected}` ? "Validating with provider…" : readOnly ? "Connections disabled in showcase" : `Validate & connect ${providerLabel(selected)}`}
                 </button>
                 <p className="small muted">
                   Setup guide: <code>{DOC_LINKS[selected]}</code> in the repository docs folder. Never use root account

@@ -5,8 +5,8 @@ import { Alert, Badge, Card, PageHeader } from "../components/ui";
 
 const LIVE_URL = "https://multicloud-control-center.onrender.com/app";
 const GITHUB_URL = "https://github.com/shravan2omkar/MultiCloudApp-Showcase";
-const PPTX_URL = "/presentation/MultiCloud_Control_Center_Demo.pptx";
-const PDF_URL = "/presentation/MultiCloud_Control_Center_Demo.pdf";
+const PPTX_URL = "/presentation/EXECUTIVE_SHOWCASE.pptx";
+const PDF_URL = "/presentation/EXECUTIVE_SHOWCASE.pdf";
 
 const TECH_DECISIONS = [
   {

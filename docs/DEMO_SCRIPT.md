@@ -1,6 +1,6 @@
 # DEMO_SCRIPT.md — Presenter Narration & Speaking Notes
 
-**Deck:** `MultiCloud_Control_Center_Demo.pptx` / `.pdf` (20 slides, 15–20 minutes)
+**Deck:** `EXECUTIVE_SHOWCASE.pptx` / `.pdf` (15 slides, current revision including password auth, monitoring and five-agent AI) is linked from the Demo page. The earlier `MultiCloud_Control_Center_Demo.pptx` / `.pdf` (20 slides) is preserved at the repo root and under `frontend/public/presentation/` for historical reference.
 **Presenter:** Vanamala Shravan Kumar
 **Live application:** `https://multicloud-control-center.onrender.com/app`
 **GitHub:** `https://github.com/shravan2omkar/MultiCloudApp-Showcase`

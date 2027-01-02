@@ -1,254 +1,352 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { Alert, Badge, Card, PageHeader } from "../components/ui";
+import { apiFetch, errorMessage } from "../api";
+import { Alert, Badge, Card, ErrorState, LoadingState, PageHeader } from "../components/ui";
 
 const GITHUB_URL = "https://github.com/shravan2omkar/MultiCloudApp-Showcase";
+
+interface RoadmapCapability {
+  id: string;
+  name: string;
+  category: string;
+  implementation_status: string;
+  roadmap_status: string;
+  configuration_status: string;
+  test_evidence: string[];
+}
+
+interface RoadmapPhase {
+  phase: string;
+  title: string;
+  status: string;
+  detail: string;
+  capability_ids?: string[];
+}
+
+interface RoadmapPayload {
+  verified_on: string;
+  derived_from: string;
+  status_vocabulary: string[];
+  phases: RoadmapPhase[];
+  summary: { total: number; implemented: number; partial: number; missing: number };
+  status_counts: Record<string, number>;
+  capabilities: RoadmapCapability[];
+}
 
 const AGENTS = [
   {
     name: "Knowledge Agent",
     code: "KNOWLEDGE",
+    status: "IMPLEMENTED AND VERIFIED",
     purpose: "Explain the application architecture, documentation, source code and engineering decisions.",
     example: "Explain the complete application architecture.",
-    capabilities: ["Architecture walkthroughs", "Document and decision lookup", "Codebase-grounded answers with citations"],
-    dependencies: "Indexed architecture docs, README, Alembic schema and reviewed source snapshots.",
-    milestone: "Phase 2 — knowledge retrieval and citation layer.",
+    capabilities: [
+      "Architecture walkthroughs with file citations",
+      "Document and decision lookup over the bundled repository snapshot",
+      "Searchable FAQ and capability registry",
+    ],
+    dependencies: "Bundled knowledge snapshot regenerated from README, docs, schema, routes and registry.",
   },
   {
     name: "Operations Agent",
     code: "OPERATIONS",
+    status: "IMPLEMENTED AND VERIFIED",
     purpose: "Assist with monitoring, health checks, incident investigation and troubleshooting.",
-    example: "Why is the application unhealthy?",
-    capabilities: ["Health probe interpretation", "Log and metric correlation", "Read-only incident triage guidance"],
-    dependencies: "Read-only operational views, redacted health data, explicit authorization.",
-    milestone: "Phase 3 — read-only operational tools and safe diagnostics.",
+    example: "Is AWS connected?",
+    capabilities: [
+      "Live read-only probes of readiness, metrics and tenant connection state",
+      "Monitoring overview with persisted telemetry and deterministic incident detection",
+      "Safe diagnostics that never mutate cloud resources",
+    ],
+    dependencies: "Existing application database, in-process metrics and monitoring routes.",
   },
   {
     name: "Engineering Agent",
     code: "ENGINEERING",
-    purpose: "Identify improvements, evaluate missing capabilities and prepare technical implementation proposals.",
-    example: "How can distributed tracing be introduced?",
-    capabilities: ["Gap analysis", "Implementation proposals", "Architecture trade-off comparisons"],
-    dependencies: "Knowledge Agent grounding, repository context, human review gate.",
-    milestone: "Phase 4 — proposal generation with no automated code changes.",
+    status: "IMPLEMENTED AND VERIFIED",
+    purpose: "Identify improvements, evaluate missing capabilities and prepare approval-gated technical proposals.",
+    example: "What is missing from the monitoring architecture?",
+    capabilities: [
+      "Gap analysis derived from the capability registry",
+      "Structured implementation plans",
+      "Approval requests bound to the exact action, user and tenant; never auto-deploys",
+    ],
+    dependencies: "Capability registry, knowledge snapshot and the approval workflow with audit logging.",
   },
   {
     name: "Cost Intelligence Agent",
     code: "COST",
-    purpose: "Analyze cloud pricing risks, free-tier restrictions and cost optimization opportunities.",
-    example: "Will this configuration generate charges?",
-    capabilities: ["Free-tier catalog interpretation", "Billing risk explanations", "Cost-awareness guidance"],
-    dependencies: "Versioned policy catalog, provider pricing documentation, no billing write access.",
-    milestone: "Phase 5 — policy-grounded cost explanations.",
+    status: "IMPLEMENTED AND VERIFIED",
+    purpose: "Classify cloud pricing from dated research, free-tier restrictions and zero-budget options.",
+    example: "Is Render free?",
+    capabilities: [
+      "Free / free-tier-limited / paid classification with checked dates",
+      "INR monthly estimates for the target budget",
+      "Explicit unverified warning when a service is not in the research snapshot",
+    ],
+    dependencies: "Bundled dated cost research; never connects to billing or provider APIs.",
   },
   {
     name: "Interview Coach Agent",
     code: "INTERVIEW",
+    status: "IMPLEMENTED AND VERIFIED",
     purpose: "Explain the project clearly to architects, engineering managers, CTOs and technical interviewers.",
     example: "Explain this project to a CTO.",
-    capabilities: ["Audience-tailored narratives", "Trade-off and decision explanations", "Demo narration support"],
-    dependencies: "Knowledge Agent, verified project facts, honest LIVE / DEMO / PLANNED labelling.",
-    milestone: "Phase 6 — presentation and Q&A preparation.",
+    capabilities: [
+      "60-second and deeper architecture narratives",
+      "Trade-off and decision explanations",
+      "Demo preparation grounded in verified facts",
+    ],
+    dependencies: "Knowledge Agent grounding, capability registry and honest LIVE / DEMO / UNAVAILABLE labels.",
   },
 ];
 
-const PHASES = [
-  { phase: "Phase 1", title: "AI chatbot interface", status: "PLANNED", detail: "Conceptual UI with explicit disclaimer, authorization gate and no active LLM." },
-  { phase: "Phase 2", title: "Knowledge Agent", status: "PLANNED", detail: "Document-grounded retrieval with citations from verified architecture docs." },
-  { phase: "Phase 3", title: "Operations Agent", status: "PLANNED", detail: "Read-only health and incident analysis with redacted operational context." },
-  { phase: "Phase 4", title: "Engineering Agent", status: "PLANNED", detail: "Technical improvement and implementation proposals for human review." },
-  { phase: "Phase 5", title: "Cost Intelligence Agent", status: "PLANNED", detail: "Free-tier restrictions, pricing risk and cost-awareness guidance." },
-  { phase: "Phase 6", title: "Interview Coach Agent", status: "PLANNED", detail: "Audience-specific explanation and demo preparation." },
-  { phase: "Phase 7", title: "Human-approved agentic workflows", status: "PLANNED", detail: "Only after safety, authorization and audit controls are verified; never silent provisioning." },
-];
+function statusTone(status: string): "ok" | "warn" | "danger" | "neutral" | "info" {
+  if (status.includes("IMPLEMENTED AND VERIFIED")) return "ok";
+  if (status.includes("UNVERIFIED") || status.includes("PARTIALLY")) return "warn";
+  if (status === "BLOCKED") return "danger";
+  return "neutral";
+}
 
 export default function AiRoadmapPage() {
+  const [roadmap, setRoadmap] = useState<RoadmapPayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const data = await apiFetch<RoadmapPayload>("/api/roadmap");
+        if (active) setRoadmap(data);
+      } catch (err) {
+        if (active) setError(errorMessage(err));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div className="page demo-page roadmap-page">
       <PageHeader
-        eyebrow="Future development roadmap"
+        eyebrow="Evidence-derived roadmap"
         title="MultiCloudApp Intelligence"
-        description="The Next Evolution: AI-Assisted Cloud Engineering"
+        description="Five specialized agents with a shared deterministic engine, capability registry, read-only tools, approval workflow and audit trail."
         actions={
           <div className="inline-actions wrap">
-            <Badge tone="neutral">FUTURE DEVELOPMENT ROADMAP</Badge>
+            <Badge tone="info">LIVE IN APPLICATION</Badge>
             <Link to="/app/demo" className="btn btn-secondary btn-small">
               View Demo &amp; Architecture
+            </Link>
+            <Link to="/app/agent" className="btn btn-primary btn-small">
+              Open AI Assistant
             </Link>
           </div>
         }
       />
 
-      <Alert tone="warning" title="PLANNED — NOT YET IMPLEMENTED">
-        No AI agents, chatbot service or LLM inference are running in this application today. Every element on this page
-        is a design proposal for a future phase. Nothing on this page executes a model call, cloud operation or paid
-        service.
+      <Alert tone="info" title="Implemented and gated - not an autonomous agent">
+        The five agents run on a local deterministic engine and require no paid AI API. An optional
+        OpenAI-compatible provider can phrase low-risk answers, and every failure falls back to local answers with an
+        explicit notice. The agents never push, merge, deploy, purchase cloud resources or modify infrastructure.
       </Alert>
 
-      <Card title="1. Future vision" subtitle="From visibility to governed assistance">
-        <div className="arch-diagram" role="img" aria-label="Vision progression: multi-cloud visibility to AI-assisted insights to context-aware recommendations to human-approved agentic operations">
+      <Card title="1. Current architecture" subtitle="One shared orchestration layer for all five agents">
+        <div
+          className="arch-diagram"
+          role="img"
+          aria-label="Implemented architecture: frontend agent console to authenticated API to shared agent service with knowledge snapshot, capability registry, read-only tools, approval workflow and audit log"
+        >
           <div className="arch-row">
-            <div className="arch-node">Multi-cloud visibility</div>
-            <div className="arch-arrow" aria-hidden="true">→</div>
-            <div className="arch-node">AI-assisted insights</div>
-            <div className="arch-arrow" aria-hidden="true">→</div>
-            <div className="arch-node">Context-aware recommendations</div>
-            <div className="arch-arrow" aria-hidden="true">→</div>
-            <div className="arch-node arch-node-accent">Human-approved agentic operations</div>
+            <div className="arch-node">React agent console (/app/agent)</div>
+            <div className="arch-arrow" aria-hidden="true">
+              →
+            </div>
+            <div className="arch-node arch-node-accent">Flask API (auth, CSRF, tenant scope, redaction)</div>
+            <div className="arch-arrow" aria-hidden="true">
+              →
+            </div>
+            <div className="arch-node">Shared agent service + router</div>
+          </div>
+          <div className="arch-branch">
+            <div className="arch-node">Knowledge snapshot (docs, routes, schema, FAQ)</div>
+            <div className="arch-node">Capability registry + dated cost research</div>
+            <div className="arch-node">Read-only tools + approval workflow + audit log</div>
+          </div>
+          <div className="arch-row">
+            <div className="arch-node">Local deterministic engine (always available)</div>
+            <div className="arch-arrow" aria-hidden="true">
+              ↔
+            </div>
+            <div className="arch-node">Optional LLM phrasing provider (disabled by default)</div>
+            <div className="arch-arrow" aria-hidden="true">
+              →
+            </div>
+            <div className="arch-node">Grounded answer + citations + disclaimer</div>
           </div>
         </div>
         <p className="small muted">
-          Governance, safety and auditability remain the governing constraints at every stage. The existing fail-closed
-          policy engine and explicit confirmation model are prerequisites, not obstacles, for any future automation.
+          No LLM is hosted on the free Render web service and no paid inference service is configured. Without an LLM the
+          banner reads: &quot;Knowledge and rule-based assistance active. Generative AI provider not configured.&quot;
         </p>
       </Card>
 
-      <Card title="2. Proposed AI chatbot" subtitle="Cloud Engineering AI Assistant">
-        <div className="grid grid-2">
-          <div>
-            <h3>Planned capabilities</h3>
-            <ul className="list-tight">
-              <li>Natural-language questions about architecture, operations and cloud concepts</li>
-              <li>Application architecture and engineering knowledge assistance</li>
-              <li>Troubleshooting guidance grounded in documented behaviour</li>
-              <li>Cloud operations questions and security recommendations</li>
-              <li>Cost awareness tied to the versioned free-tier catalog</li>
-              <li>Context-aware responses scoped to the signed-in user's permissions</li>
-            </ul>
-            <Badge tone="neutral">PLANNED — NOT AN ACTIVE AI SERVICE</Badge>
-          </div>
-          <div className="chat-preview" aria-label="Conceptual chatbot preview, not an active AI service">
-            <div className="chat-preview-head">
-              <span>Cloud Engineering AI Assistant</span>
-              <Badge tone="danger">CONCEPT PREVIEW — NOT AN ACTIVE AI CHATBOT</Badge>
-            </div>
-            <div className="chat-preview-body">
-              <div className="chat-bubble chat-bubble-user">
-                Why is the application unhealthy?
-              </div>
-              <div className="chat-bubble chat-bubble-ai">
-                <em>Conceptual response only — no model is connected.</em> A future Operations Agent would check the
-                readiness probe, database connectivity and recent redacted error events, then cite the evidence and
-                suggest safe next steps.
-              </div>
-              <div className="chat-bubble chat-bubble-user">
-                Will this configuration generate charges?
-              </div>
-              <div className="chat-bubble chat-bubble-ai">
-                <em>Conceptual response only.</em> A future Cost Intelligence Agent would cross-check catalog
-                “2026-12-26.1”, eligibility status and provider billing caveats, without claiming a zero-cost guarantee.
-              </div>
-            </div>
-            <div className="chat-preview-foot">Static illustration · no input accepted · no inference performed</div>
-          </div>
-        </div>
-      </Card>
-
-      <Card title="3. Five specialized AI agents" subtitle="Proposed responsibilities with explicit development status">
+      <Card title="2. Five specialized AI agents" subtitle="All five are implemented and covered by automated tests">
         <div className="agent-grid">
           {AGENTS.map((agent) => (
             <article key={agent.name} className="agent-card">
               <span className="agent-tag">{agent.code} AGENT</span>
               <h3>{agent.name}</h3>
-              <p><strong>Purpose:</strong> {agent.purpose}</p>
-              <blockquote className="agent-example">“{agent.example}”</blockquote>
-              <p className="small"><strong>Proposed capabilities:</strong> {agent.capabilities.join(" · ")}</p>
-              <p className="small"><strong>Dependencies:</strong> {agent.dependencies}</p>
-              <p className="small"><strong>Next milestone:</strong> {agent.milestone}</p>
-              <Badge tone="neutral">PLANNED — NOT IMPLEMENTED</Badge>
+              <p>
+                <strong>Purpose:</strong> {agent.purpose}
+              </p>
+              <blockquote className="agent-example">&ldquo;{agent.example}&rdquo;</blockquote>
+              <p className="small">
+                <strong>Current capabilities:</strong> {agent.capabilities.join(" · ")}
+              </p>
+              <p className="small">
+                <strong>Evidence / dependencies:</strong> {agent.dependencies}
+              </p>
+              <Badge tone="ok">{agent.status}</Badge>
             </article>
           ))}
         </div>
       </Card>
 
-      <Card title="4. Proposed AI architecture" subtitle="Security boundaries and audited responses">
-        <div className="arch-diagram" role="img" aria-label="Proposed AI architecture: frontend chatbot to backend orchestration to agent router to knowledge retrieval and authorized read-only tools to model inference service to audited response">
-          <div className="arch-row">
-            <div className="arch-node">Frontend chatbot (authenticated)</div>
-            <div className="arch-arrow" aria-hidden="true">→</div>
-            <div className="arch-node arch-node-accent">Backend AI orchestration</div>
-            <div className="arch-arrow" aria-hidden="true">→</div>
-            <div className="arch-node">Agent router</div>
-          </div>
-          <div className="arch-branch">
-            <div className="arch-node">Knowledge retrieval (docs, catalog, decisions)</div>
-            <div className="arch-node">Authorized read-only tools (health, policy)</div>
-            <div className="arch-node">Security: session, CSRF, tenant scope, redaction</div>
-          </div>
-          <div className="arch-row">
-            <div className="arch-node arch-node-accent">Model inference service (separate layer)</div>
-            <div className="arch-arrow" aria-hidden="true">→</div>
-            <div className="arch-node">Audited response + sources</div>
-          </div>
-        </div>
-        <p className="small muted">
-          The existing Render free service does <strong>not</strong> host an LLM. Model inference would live in a
-          separate layer with explicit timeouts, failure handling and no write access to cloud resources. Every response
-          would be logged with request IDs and sanitized context.
-        </p>
+      <Card title="3. Safety and governance" subtitle="Consequential actions require explicit human approval">
+        <ul className="list-tight">
+          <li>Read-only tools only; mutation requests are converted into approval proposals.</li>
+          <li>
+            Approval is bound to the exact action, parameters, resource, user and tenant. Pending requests cannot execute
+            and rejected requests are final.
+          </li>
+          <li>Prompt-injection attempts are refused and surfaced as safety controls, not followed.</li>
+          <li>Secrets are redacted before storage, logging or display; tenant isolation applies to conversations and approvals.</li>
+          <li>
+            The optional isolated code runner is disabled by default and blocked in production, so approval does not
+            imply deployment.
+          </li>
+          <li>Every approval creation, decision and execution attempt is written to the tenant-scoped audit log.</li>
+        </ul>
       </Card>
 
-      <Card title="5. Model hosting plan" subtitle="Realistic constraints and privacy considerations">
-        <div className="grid grid-2">
-          <div>
-            <h3>Options under evaluation</h3>
-            <ul className="list-tight">
-              <li><strong>Local development models:</strong> useful for offline prototyping, but the Render free tier (512 MB RAM, limited CPU, ephemeral disk) cannot host a practical model inside the web container.</li>
-              <li><strong>Separate inference hosting:</strong> recommended for future trials — decouples memory/CPU needs from the web service and keeps cold-start impact isolated.</li>
-              <li><strong>External hosted model API:</strong> lowest operational footprint, but introduces per-token cost, data-handling review and provider-availability dependency.</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Recommended approach</h3>
-            <p>
-              Start with a <strong>separate, opt-in inference layer</strong> behind a backend orchestration boundary:
-              no model deployment or paid service during this phase, redacted context only, no cloud credentials in
-              prompts, and a documented fallback that keeps the core application fully usable when the model provider
-              is unavailable.
-            </p>
+      <Card
+        title="4. Development roadmap"
+        subtitle={
+          roadmap
+            ? `Derived from ${roadmap.derived_from}; last verified ${roadmap.verified_on}`
+            : "Derived from the capability registry and bundled test evidence"
+        }
+      >
+        {error ? <ErrorState message={error} /> : null}
+        {!roadmap && !error ? <LoadingState label="Loading evidence-derived roadmap..." /> : null}
+        {roadmap ? (
+          <>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Phase</th>
+                    <th>Milestone</th>
+                    <th>Status</th>
+                    <th>Scope</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {roadmap.phases.map((item) => (
+                    <tr key={item.phase}>
+                      <td className="mono nowrap">{item.phase}</td>
+                      <td>{item.title}</td>
+                      <td>
+                        <Badge tone={statusTone(item.status)}>{item.status}</Badge>
+                      </td>
+                      <td className="small muted">{item.detail}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <p className="small muted">
-              Privacy: OAuth sessions and AES-256-GCM credential vault controls remain unchanged; prompt context is
-              limited to public documentation and non-secret, tenant-authorized operational metadata.
+              Status vocabulary: {roadmap.status_vocabulary.join(", ")}. A capability is only{" "}
+              <code>IMPLEMENTED AND VERIFIED</code> when its implementation exists and referenced test files contain test
+              definitions. Cloud adapters tested with mocked SDKs and the disabled isolated runner remain{" "}
+              <code>IMPLEMENTED BUT UNVERIFIED</code> until exercised against real accounts or environments.
             </p>
-            <Badge tone="neutral">PLANNED — NO LLM DEPLOYED OR PURCHASED</Badge>
-          </div>
-        </div>
-      </Card>
-
-      <Card title="6. Development roadmap" subtitle="Status labels derived from actual evidence">
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Phase</th>
-                <th>Milestone</th>
-                <th>Status</th>
-                <th>Scope</th>
-              </tr>
-            </thead>
-            <tbody>
-              {PHASES.map((item) => (
-                <tr key={item.phase}>
-                  <td className="mono nowrap">{item.phase}</td>
-                  <td>{item.title}</td>
-                  <td><Badge tone="neutral">{item.status}</Badge></td>
-                  <td className="small muted">{item.detail}</td>
-                </tr>
+            <div className="chip-row" style={{ marginTop: "0.75rem" }}>
+              {Object.entries(roadmap.status_counts).map(([status, count]) => (
+                <Badge key={status} tone={statusTone(status)}>
+                  {status}: {count}
+                </Badge>
               ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="small muted">
-          Status vocabulary: <code>PLANNED</code>, <code>IN DEVELOPMENT</code>, <code>IMPLEMENTED</code>,{" "}
-          <code>VERIFIED</code>. All AI phases are currently <code>PLANNED</code>; no AI code or tests exist in this
-          application.
-        </p>
+            </div>
+            <details style={{ marginTop: "0.75rem" }}>
+              <summary>Capability evidence ({roadmap.capabilities.length})</summary>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Capability</th>
+                      <th>Category</th>
+                      <th>Roadmap status</th>
+                      <th>Configuration</th>
+                      <th>Test evidence</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {roadmap.capabilities.map((row) => (
+                      <tr key={row.id}>
+                        <td>
+                          {row.name}
+                          <br />
+                          <span className="small muted mono">{row.id}</span>
+                        </td>
+                        <td>{row.category}</td>
+                        <td>
+                          <Badge tone={statusTone(row.roadmap_status)}>{row.roadmap_status}</Badge>
+                        </td>
+                        <td>{row.configuration_status}</td>
+                        <td className="small">{row.test_evidence.join("; ") || "none"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </>
+        ) : null}
       </Card>
 
-      <Card title="7. Return to demo" subtitle="Explore what is already built and verified">
+      <Card title="5. Honest boundaries" subtitle="What remains missing or unverified">
+        <ul className="list-tight">
+          <li>
+            <strong>Not implemented:</strong> distributed tracing/OpenTelemetry export, external uptime probing and
+            paging/alert transport, cloud billing/spend integration, and external APM or Render API integration.
+          </li>
+          <li>
+            <strong>Blocked by the zero-cost constraint:</strong> an always-on multi-region high-availability SLA cannot
+            be guaranteed on a single free Render instance.
+          </li>
+          <li>
+            <strong>Implemented but unverified:</strong> real AWS/GCP/OCI connectivity is exercised only through mocked
+            contract tests; no real cloud account is connected in this environment.
+          </li>
+          <li>
+            <strong>Optional configuration:</strong> SMTP email delivery, Sentry, log drain and an LLM provider are
+            implemented but disabled unless the operator configures them; no paid service is purchased.
+          </li>
+        </ul>
+      </Card>
+
+      <Card title="6. Return to demo" subtitle="Explore what is already built and verified">
         <div className="inline-actions wrap">
-          <Link to="/app" className="btn btn-primary btn-small">Explore Current Application</Link>
-          <Link to="/app/demo" className="btn btn-secondary btn-small">View Demo &amp; Architecture</Link>
+          <Link to="/app/agent" className="btn btn-primary btn-small">
+            Open AI Assistant
+          </Link>
+          <Link to="/app/demo" className="btn btn-secondary btn-small">
+            View Demo &amp; Architecture
+          </Link>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="btn btn-ghost btn-small">
             View Source Code
           </a>

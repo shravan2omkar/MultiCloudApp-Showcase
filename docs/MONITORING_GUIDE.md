@@ -168,3 +168,52 @@ The Playwright production-configuration spec (`frontend/e2e/production.spec.ts`)
 asserts the status codes, security headers, correlation headers and that
 `/ready` reports monitoring as unconfigured when the optional variables are
 unset.
+
+## 9. Persisted monitoring telemetry and incident detection
+
+Migration `0003_public_product_platform` adds bounded telemetry tables. The
+request middleware records aggregate per-route/per-minute buckets (counts, status
+classes, latency histogram). It never stores request bodies, query strings, IP
+addresses, cookies or user identifiers. Probe routes (`/health`, `/ready`,
+`/api/ready`, `/api/health`) are excluded.
+
+Authenticated endpoints (also readable by the read-only showcase tenant):
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/monitoring/overview?window=1h\|6h\|24h\|7d` | Full monitoring payload used by the in-app Monitoring page |
+| `GET /api/monitoring/history` | Persisted minute buckets for the selected window |
+| `GET /api/monitoring/incidents` | Open and resolved deterministic incidents |
+| `GET /api/monitoring/coverage` | Per-signal coverage labels (`LIVE`, `UNVERIFIED`, `NOT CONFIGURED`, `UNAVAILABLE`) |
+
+The overview includes request totals, status classes, error rates, approximate
+histogram percentiles for the window, current-process live metrics,
+database/readiness probe latency, aggregate auth event counts (no identities),
+resource usage for the process, deployment/process-start observations, recent
+redacted exception metadata, and the coverage matrix.
+
+Incident detection is deterministic and threshold-based, not AI-generated:
+
+- 5xx error-rate spikes, latency regressions and unhandled exceptions create
+  incidents with measured evidence and a recommended diagnostic step.
+- Recovery is marked only after a clean observation window; incidents keep
+  `evidence_type: "measured_telemetry"` and `ai_hypothesis: false`.
+- Alert transport (email/pager/webhook) is **not configured** and is reported as
+  `NOT CONFIGURED`; no external uptime checker or Render API integration exists.
+- When the database probe fails, the overview stays available and reports the
+  failure type without leaking connection strings.
+
+The React page `/app/monitoring` calls `GET /api/monitoring/overview` directly
+and shows the returned status labels; it does not simulate metrics or use timers
+to fabricate values.
+
+## 10. Sizing and retention notes
+
+- Telemetry tables are pruned to the configured retention window (default 8 days
+  for request buckets, 365 days for aggregate analytics events) so the free
+  PostgreSQL tier is not exhausted.
+- In-process latency samples and per-route counters reset on restart/spin-down;
+  persisted buckets survive restarts once written.
+- No paid APM, managed logging or monitoring subscription is required. Sentry
+  and the log drain remain optional and disabled unless configured by the
+  operator.

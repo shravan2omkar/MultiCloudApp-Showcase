@@ -18,7 +18,7 @@ test("public landing renders, protected routes redirect, and dev login/logout/wo
   await expect(page.getByText("Local development only")).toBeVisible();
 
   const email = uniqueEmail("nav");
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Display name").fill("Navigation Owner");
   await page.getByRole("button", { name: "Sign in locally" }).click();
 

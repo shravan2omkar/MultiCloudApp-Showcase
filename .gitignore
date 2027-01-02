@@ -87,6 +87,8 @@ ALL_DOCS.md
 ALL_DOCS_CLEAN.md
 ProjectStructure.txt
 *.pdf
+!EXECUTIVE_SHOWCASE.pdf
+!frontend/public/presentation/*.pdf
 /*.JPG
 /*.png
 /Full_Project.html

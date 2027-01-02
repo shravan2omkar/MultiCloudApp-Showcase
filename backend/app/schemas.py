@@ -75,6 +75,51 @@ class DevLoginRequest(StrictModel):
         return email
 
 
+class PasswordModel(BaseModel):
+    # Passwords must be preserved byte-for-byte (no implicit trimming).
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+
+def _validated_email(raw: str) -> str:
+    email = raw.strip().lower()
+    if not email or len(email) > 320 or not _EMAIL_RE.match(email):
+        raise ValidationError("A valid email address is required.", code="invalid_email")
+    return email
+
+
+class RegisterRequest(PasswordModel):
+    email: str = Field(min_length=5, max_length=320)
+    password: str = Field(min_length=1, max_length=256)
+    name: str = Field(default="", max_length=120)
+
+    def validated_email(self) -> str:
+        return _validated_email(self.email)
+
+
+class LoginRequest(PasswordModel):
+    email: str = Field(min_length=5, max_length=320)
+    password: str = Field(min_length=1, max_length=256)
+
+    def validated_email(self) -> str:
+        return _validated_email(self.email)
+
+
+class ActionTokenRequest(StrictModel):
+    token: str = Field(min_length=20, max_length=256)
+
+
+class ForgotPasswordRequest(StrictModel):
+    email: str = Field(min_length=5, max_length=320)
+
+    def validated_email(self) -> str:
+        return _validated_email(self.email)
+
+
+class ResetPasswordRequest(PasswordModel):
+    token: str = Field(min_length=20, max_length=256)
+    password: str = Field(min_length=1, max_length=256)
+
+
 class DemoSeedRequest(StrictModel):
     provider: Literal["aws", "gcp", "oci"] | None = None
 

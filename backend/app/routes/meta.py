@@ -20,6 +20,16 @@ logger = logging.getLogger(__name__)
 meta_bp = Blueprint("meta", __name__, url_prefix="/api")
 
 
+@meta_bp.get("/roadmap")
+def roadmap():
+    """Public, non-secret roadmap derived from the capability registry and test snapshot."""
+    from ..agent.registry import roadmap_summary
+
+    settings = current_app.extensions["settings"]
+    payload = roadmap_summary(settings)
+    return json_no_store(payload)
+
+
 @meta_bp.get("/meta")
 def meta():
     settings = current_app.extensions["settings"]

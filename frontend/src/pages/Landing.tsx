@@ -40,7 +40,7 @@ const STEPS = [
 ];
 
 export default function LandingPage() {
-  const { authenticated, loading } = useAuth();
+  const { authenticated, loading, showcaseModeEnabled } = useAuth();
 
   return (
     <div className="landing">
@@ -69,7 +69,7 @@ export default function LandingPage() {
                 Sign in
               </Link>
               <Link to="/login" className="btn btn-primary">
-                Get started
+                {showcaseModeEnabled ? "Open showcase" : "Get started"}
               </Link>
             </>
           )}
@@ -91,10 +91,14 @@ export default function LandingPage() {
             </p>
             <div className="hero-actions">
               <Link to={authenticated ? "/app" : "/login"} className="btn btn-primary btn-large">
-                {authenticated ? "Go to dashboard" : "Sign in to connect a provider"}
+                {authenticated
+                  ? "Go to dashboard"
+                  : showcaseModeEnabled
+                    ? "Explore read-only showcase"
+                    : "Sign in to connect a provider"}
               </Link>
               <Link to="/login" className="btn btn-ghost btn-large">
-                Explore with demo data
+                {showcaseModeEnabled ? "About the public showcase" : "Explore with demo data"}
               </Link>
             </div>
             <ul className="hero-points">
@@ -171,14 +175,19 @@ export default function LandingPage() {
         <section className="landing-section">
           <div className="callout">
             <div>
-              <h2>Start with mock demo data if you are not ready to connect a cloud.</h2>
+              <h2>
+                {showcaseModeEnabled
+                  ? "Explore the read-only public showcase with clearly labelled demo data."
+                  : "Start with mock demo data if you are not ready to connect a cloud."}
+              </h2>
               <p>
-                Demo mode creates clearly labelled placeholder instances inside your own account so you can explore the
-                dashboard, inventory and audit log. No cloud provider is contacted, and no real resources are created.
+                {showcaseModeEnabled
+                  ? "A shared, read-only showcase workspace is available without OAuth sign-in. Demo records are simulated and labelled DEMO; no cloud provider is contacted and no real resources are created or modified."
+                  : "Demo mode creates clearly labelled placeholder instances inside your own account so you can explore the dashboard, inventory and audit log. No cloud provider is contacted, and no real resources are created."}
               </p>
             </div>
             <Link to="/login" className="btn btn-primary btn-large">
-              Sign in to get started
+              {showcaseModeEnabled ? "Open read-only showcase" : "Sign in to get started"}
             </Link>
           </div>
         </section>
